@@ -37,7 +37,8 @@ async function build(){
   if(!html.includes('fbAuth && !isSettingsPasswordRemembered()')||!html.includes('id="playerGrantTab"'))throw Error('Check compatibility build');
  }
  for(const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);
- if(!html.includes('App designed by Sam pksun.')||!html.includes('攝影者版權所有'))throw Error('Missing notice');
+ html=html.replace('App designed by Sam pksun.', 'App designed by Sam pksun 2026.');
+ if(!html.includes('App designed by Sam pksun 2026.')||!html.includes('攝影者版權所有'))throw Error('Missing notice');
  fs.mkdirSync('dist',{recursive:true});
  fs.writeFileSync('dist/index.html',html);
  if(active)fs.copyFileSync('members.js','dist/members.js');
