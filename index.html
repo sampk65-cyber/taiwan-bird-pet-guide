@@ -6,7 +6,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<title>台灣野鳥寵鳥互動式圖鑑 · V7.6</title>
+<title>台灣野鳥寵鳥互動式圖鑑 · V7.7</title>
 <meta name="description" content="探索台灣野鳥與寵鳥萌照，挑戰鳥類知識、分享鳥友影像，一起豐富互動式鳥類圖鑑。">
 <meta property="og:title" content="台灣野鳥寵鳥互動式圖鑑">
 <meta property="og:description" content="探索台灣野鳥與寵鳥萌照，挑戰鳥類知識、分享鳥友影像，一起豐富互動式鳥類圖鑑。">
@@ -97,10 +97,18 @@
     font-weight: 600;
     text-shadow: 0 1px 6px rgba(0,0,0,0.55);
   }
+  header.app-header .photo-rights {
+    display:inline-block; max-width:100%; box-sizing:border-box; padding:6px 9px;
+    margin:6px auto 4px; border-radius:9px; background:#fffaf5;
+    color:#c11224; font-size:clamp(14px,3.85vw,18px); font-weight:800;
+    text-shadow:none; letter-spacing:0; line-height:1.5; text-wrap:balance;
+    box-shadow:0 2px 6px #39170b29;
+  }
+  .settings-mode .photo-rights {display:none!important}
   header.app-header .copyright-line {
     margin-top: 7px;
-    color: rgba(255,255,255,0.9);
-    font-size: 9px;
+    color: #fff;
+    font-size: 11px;
     font-weight: 500;
     letter-spacing: 0.35px;
   }
@@ -1797,8 +1805,9 @@
     <div class="home-hero-content">
       <header class="app-header">
         <h1 id="heroTitle">台灣野鳥寵鳥互動式圖鑑</h1>
-        <p id="heroSubtitle">TAIWAN BIRD FIELD GUIDE · indexV7.6 <button type="button" class="hero-admin-gear" id="settingsBtn" aria-label="管理者設定（連點五下）" title="連續點 5 下進入管理者設定">⚙</button></p>
-        <p class="copyright-line">Copyright © 2026 Sam pksun. All rights reserved.</p>
+        <p class="photo-rights">＜投稿照片將註明來源，<wbr>攝影者版權所有＞</p>
+        <p id="heroSubtitle">TAIWAN BIRD FIELD GUIDE · indexV7.7 <button type="button" class="hero-admin-gear" id="settingsBtn" aria-label="管理者設定（連點五下）" title="連續點 5 下進入管理者設定">⚙</button></p>
+        <p class="copyright-line">App designed by Sam pksun. All rights reserved.</p>
       </header>
 
     </div>
@@ -1808,11 +1817,12 @@
     <div class="home-action-label">EXPLORE · 開始探索</div>
     <div class="mode-select home-mode-select" id="modeSelect">
       <button class="mode-btn home-action-btn active" data-mode="explain"><span class="home-action-icon">☘</span><span class="home-action-copy">遊戲解說<small>認識鳥類與生態</small></span></button>
-      <button class="mode-btn home-action-btn challenge" data-mode="challenge"><span class="home-action-icon">◎</span><span class="home-action-copy">遊戲開始<small>簡單登入後進入挑戰</small></span></button>
+      <button class="mode-btn home-action-btn challenge" data-mode="challenge"><span class="home-action-icon">◎</span><span class="home-action-copy">遊戲開始<small>與照片投稿共用帳號</small></span></button>
       <button class="home-action-btn player" id="playerPortalBtn"><span class="home-action-icon">♙</span><span class="home-action-copy">照片投稿<small>我的比 AI 漂亮</small></span></button>
       <button class="home-action-btn sound" id="mainSoundToggle"><span aria-hidden="true">♪</span>&nbsp; 聲音開</button>
       <button class="group-btn" id="groupBtn" style="display:none !important" aria-hidden="true" tabindex="-1">族群</button>
     </div>
+<div id="mh"><button id="mAccount">會員登入／註冊</button><button id="mBoard">鳥友留言板</button></div>
   </section>
 
   <div class="home-welcome-stage photo-active" id="homeWelcomeStage" aria-hidden="true">
@@ -1838,8 +1848,9 @@
       <input type="password" id="settingsPasswordInput" autocomplete="current-password" placeholder="管理員密碼" style="margin-top:10px;">
       <label style="display:flex;align-items:center;gap:8px;margin:10px 0 2px;font-size:14px;font-weight:700;color:#355;">
         <input type="checkbox" id="rememberSettingsPassword" checked style="width:18px;height:18px;">
-        記住管理員電子郵件（不儲存密碼）
+        在本機維持管理員登入
       </label>
+<div class="bt btRow"><button type="button" id="mAdminPeek" class="soft">顯示密碼</button><button type="button" id="mAdminReset" class="soft">忘記密碼</button></div>
       <div class="field-error" id="passwordError" style="display:none;">登入失敗，請檢查帳號、密碼或管理員權限</div>
       <div class="modal-btn-row">
         <button class="modal-btn-cancel" id="passwordCancelBtn">取消</button>
@@ -1848,52 +1859,39 @@
     </div>
   </div>
 
-  <div class="modal-overlay" id="loginModalOverlay" style="display:none;">
-    <div class="modal-card">
-      <div class="modal-title">輸入挑戰者 ID</div>
-      <input type="text" id="playerIdInput" placeholder="例如:小明、座號3號">
-      <div class="field-error" id="loginError" style="display:none;">請輸入 ID</div>
-      <input type="password" minlength="6" maxlength="64" id="playerPinInput" autocomplete="current-password" placeholder="玩家密碼（舊帳號可用原通行碼）" style="margin-top:10px;">
-      <div class="hint" style="margin:4px 0 0;">遊戲開始只需要遊戲 ID＋4 位通行碼。想分享鳥照，請從首頁進入「照片投稿」；首次登入會自動取得授權碼並設定密碼，管理員核准後即可投稿。</div>
-      <label style="display:flex;align-items:center;gap:8px;margin:10px 0 2px;font-size:14px;font-weight:700;color:#355;">
-        <input type="checkbox" id="rememberChallengeLogin" checked style="width:18px;height:18px;">
-        記住登入，下次遊戲開始直接進入
-      </label>
-      <div class="field-error" id="loginPinError" style="display:none;">玩家帳號或密碼不正確</div>
-      <div class="modal-btn-row">
-        <button class="modal-btn-cancel" id="loginCancelBtn">取消</button>
-        <button class="modal-btn-confirm" id="loginConfirmBtn">開始挑戰</button>
-      </div>
-    </div>
-  </div>
+<style>
+#mh{margin:10px auto 0;display:flex;justify-content:center;gap:9px;flex-wrap:wrap}
+#mh button,.mb button{border-radius:14px;font-size:15px;min-height:44px;cursor:pointer}
+#mh button{padding:8px 13px;background:#fbfff9;color:#13574d;border:1px solid #b1d1c8;font-weight:700}
+#mh button:last-child{background:#155b50;color:white}
+.mb input[type=checkbox]{display:inline;width:19px;height:19px;margin-right:10px;vertical-align:middle;accent-color:#146450}
+.mb button:disabled{cursor:wait}
+.mb h3{margin:4px 0;font:700 21px system-ui}.mb p{margin:8px 0;color:#45635d;font-size:14px}.mb .btRow{gap:7px}
+.mb .btRow>button{flex:auto}.mb form>button{width:100%;margin-top:16px}
+.mb button:focus-visible{outline:3px solid #d99b36}
+#mtalk{overflow-y:auto;max-height:36dvh;padding:6px;background:#e5f0ec;border-radius:14px}
+#mtalk section{margin:9px auto 9px 0;white-space:pre-wrap;width:86%;padding:9px 13px;border-radius:14px 14px 14px 2px;background:white;box-sizing:border-box}
+#mtalk .mine{margin-left:auto;margin-right:0;background:#195d56;color:white;border-radius:14px 14px 2px 14px}
+#mtalk small{margin:0;font-size:11px;opacity:.82}
+#mStatus{color:#9b321c;font-weight:600;margin-top:10px}
+#mInbox button{text-align:left;margin:4px 0;width:100%}
+</style>
+<dialog class="bt mb" id="memberDialog" aria-labelledby="mTitle">
+<div class="btRow"><strong id="mTitle">鳥友中心</strong><button type="button" id="mClose" class="soft" style="flex:0 0 auto">關閉</button></div>
+<div id="mBody"></div><div id="mStatus" role="status"></div>
+</dialog>
+
 
 
   <!-- ============ PLAYER PORTAL VIEW ============ -->
   <div class="view" id="view-player-portal">
     <div class="portal-card">
       <h2 class="portal-title">照片投稿</h2>
-      <p class="portal-subtitle"><strong>我的比 AI 漂亮</strong><br>分享你的鳥兒照片；每張投稿須經管理員確認才會公開，每個帳號每日最多投稿 10 張。</p>
+      <p class="portal-subtitle"><strong>我的比 AI 漂亮</strong><br>分享你的鳥兒照片；每張投稿須經管理員確認才會公開，每個帳號每日最多投稿 10 種。</p>
       <div id="birdfriendAuthStatusBar" style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px;padding:11px 14px;border-radius:14px;background:#f4f4f1;font-weight:800;color:#59625d;">
-        <span>鳥友帳號狀態</span><span id="birdfriendAuthStatusBadge" style="display:inline-flex;align-items:center;padding:6px 12px;border-radius:999px;background:#ece7df;color:#7a746b;">未認證</span>
+        <span>鳥友帳號狀態</span><span id="birdfriendAuthStatusBadge" style="display:inline-flex;align-items:center;padding:6px 12px;border-radius:999px;background:#ece7df;color:#7a746b;">未登入</span>
       </div>
-      <div class="hint" id="birdfriendEntryGuide" style="margin:0 0 16px;line-height:1.8;font-size:16px;">
-        <strong>第一次使用：</strong>請按「取得授權」，取得 6 位授權碼並設定自己的密碼。<br>
-        <strong>已完成授權／已核准：</strong>請直接按「鳥友登入」，輸入帳號與密碼。
-      </div>
-      <div class="portal-switch" id="birdfriendAuthSwitch" style="grid-template-columns:1fr 1fr;gap:10px;">
-        <button type="button" id="playerGrantTab">取得授權</button>
-        <button type="button" id="playerLoginTab">鳥友登入</button>
-      </div>
-      <div id="portalEntryFields" style="display:none;">
-        <div class="field"><label>帳號</label><input id="portalPlayerId" type="text" maxlength="24" autocomplete="username" placeholder="輸入鳥友帳號"></div>
-        <div class="field" id="portalPasswordField" style="display:none;"><label>密碼</label><input id="portalPlayerPin" type="password" minlength="6" maxlength="64" autocomplete="current-password" placeholder="輸入已設定的密碼"></div>
-      </div>
-      <div id="playerCodePanel" style="display:none;">
-        <div class="portal-status show ok" id="issuedPlayerCode" style="font-size:22px;font-weight:900;letter-spacing:5px;text-align:center;"></div>
-        <div class="hint">請輸入上方 6 位授權碼，並設定自己的登入密碼。完成後，若管理員已核准可直接登入；尚未核准則等待管理員核准。</div>
-        <div class="field"><label>六位授權碼</label><input id="portalSetupCode" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="輸入上方六位數字"></div>
-        <div class="field"><label>設定登入密碼</label><input id="portalNewPassword" type="password" minlength="6" maxlength="64" autocomplete="new-password" placeholder="至少 6 位密碼"></div>
-      </div>
+
       <div id="playerUploadPanel" style="display:none;margin-top:22px;padding-top:20px;border-top:1px solid rgba(46,92,68,.18);">
         <h3 style="margin:0 0 8px;font-size:22px;color:#2d5f49;">分享鳥兒照片</h3>
         <div class="hint" style="margin-bottom:8px;">野生鳥類依 1–15 項圖鑑條件建檔；已有 1 項以上有效資料即可進入總挑戰，完整度提高時題數與滿分會同步增加。所有新投稿先送管理員確認，通過後才會公開。</div>
@@ -1949,7 +1947,7 @@
         <div class="field"><label>自我介紹</label><textarea id="portalBio" maxlength="160" rows="4" placeholder="最多 160 字"></textarea></div>
       </div>
       <div class="portal-status" id="playerPortalStatus"></div>
-      <button class="save-btn" type="button" id="playerPortalSubmit">登入</button>
+      <button class="save-btn" type="button" id="playerPortalSubmit">儲存我的資料</button>
     </div>
     <button class="back-link" id="playerPortalBackBtn" style="margin-top:15px;">← 返回首頁</button>
   </div>
@@ -2189,15 +2187,12 @@
       <div class="player-review-list" id="submissionReviewList"><div class="hint">載入中...</div></div>
     </div>
 
-    <div class="player-review-card admin-compact-card" id="playerApplicationCard">
-      <div class="player-review-head" id="playerApplicationHead"><div><strong>鳥友審核 <span id="pendingPlayerCount">0</span></strong></div><button class="admin-compact-toggle" id="togglePlayerApplicationsBtn" type="button">展開</button></div>
-      <div class="player-review-list" id="playerApplicationList"><div class="hint">載入中...</div></div>
-    </div>
+<div class="bt btRow"><button id="mInboxBtn">鳥友留言板 · 重拾密碼</button><button id="mAdminLogout" class="soft">登出管理員</button></div>
 
     <div class="player-list-card admin-compact-card" id="playerListCard">
       <div class="player-review-head" id="playerListHead"><div><strong>帳號管理 <span id="totalPlayerCount">0</span></strong></div><button class="admin-compact-toggle" id="togglePlayerListBtn" type="button">展開</button></div>
       <div class="player-list-toolbar"><input class="player-list-search" id="playerListSearch" type="search" placeholder="搜尋帳號或名稱"><button class="hint-btn" id="clearPlayerSearchBtn" type="button">清除</button></div>
-      <div class="player-summary" id="playerListSummary"></div>
+      <button class="hint-btn" id="refreshPlayerListBtn" type="button">重新整理帳號</button><div class="player-summary" id="playerListSummary"></div>
       <div class="player-review-list" id="playerList"><div class="hint">載入中...</div></div>
     </div>
 
@@ -2597,7 +2592,7 @@ async function loadCommunityBirdsFromFirestore() {
   communityBirds = [];
   if (!FIREBASE_ENABLED || !db) { v66UpdateTypeCounts(); return; }
   try {
-    const snap = await db.collection("birdfriendPhotos").get();
+    const snap = await db.collection("birdfriendPhotos").where("status","==","approved").get();
     snap.forEach(doc => communityBirds.push(communityRecordToBird(doc.id, doc.data())));
   } catch (err) { console.warn("照片投稿資料讀取失敗", err); }
   v66UpdateTypeCounts();
@@ -5369,14 +5364,12 @@ function buildBirdsDoneMap() {
   return map;
 }
 
-function gamePlayerDocId(id) {
-  return "__game__" + encodeURIComponent(String(id || "").trim());
-}
 
 function saveProgress() {
   if (!FIREBASE_ENABLED || !db || !currentPlayerId || !fbAuth || !fbAuth.currentUser || fbAuth.currentUser.isAnonymous) return;
+  if(playerPortalSession?.uid!==fbAuth.currentUser.uid)return;
   const cleanProgress = JSON.parse(JSON.stringify(currentAnswered));
-  db.collection("players").doc(gamePlayerDocId(currentPlayerId)).set({
+  db.collection("players").doc(playerPortalSession.id).set({
     id: currentPlayerId,
     score: totalScore,
     progress: cleanProgress,
@@ -5419,297 +5412,17 @@ function showChallengeMenu() {
 }
 
 
-const CHALLENGE_SESSION_KEY = "birdGuideChallengeSessionV4";
-const CHALLENGE_REMEMBER_KEY = "birdGuideRememberChallengeLogin";
-
-function isChallengeLoginRemembered() {
-  return localStorage.getItem(CHALLENGE_REMEMBER_KEY) !== "0";
+function updateChallengeAccountBar(){
+ document.getElementById('challengeAccountBar').style.display=currentPlayerId?'flex':'none';
+ document.getElementById('challengeAccountText').textContent=currentPlayerId||'';
+ document.getElementById('switchChallengeAccountBtn').textContent='會員中心';
 }
-function saveChallengeSession(id, pin) {
-  try {
-    if (!isChallengeLoginRemembered()) {
-      localStorage.removeItem(CHALLENGE_SESSION_KEY);
-      return;
-    }
-    if (id && pin) localStorage.setItem(CHALLENGE_SESSION_KEY, JSON.stringify({ id, pin, savedAt:Date.now() }));
-  } catch (e) {}
-}
-function clearChallengeSession() {
-  try { localStorage.removeItem(CHALLENGE_SESSION_KEY); } catch (e) {}
-}
-function loadChallengeSession() {
-  try {
-    if (!navigator.onLine || !isChallengeLoginRemembered()) return null;
-    const raw = localStorage.getItem(CHALLENGE_SESSION_KEY);
-    if (!raw) return null;
-    const data = JSON.parse(raw);
-    return (data && data.id && data.pin) ? data : null;
-  } catch (e) { return null; }
-}
-
-async function playerEmailForId(id) {
-  const normalized = id.normalize("NFKC").trim().toLocaleLowerCase("zh-Hant");
-  const bytes = new TextEncoder().encode(normalized);
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  const hex = Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, "0")).join("");
-  return "p-" + hex + "@players.lanyhbirds.invalid";
-}
-
-// 遊戲帳號專用：加上 "game:" 前綴，避免與鳥友帳號的信箱重複。
-async function gameEmailForId(id) {
-  const normalized = id.normalize("NFKC").trim().toLocaleLowerCase("zh-Hant");
-  const bytes = new TextEncoder().encode("game:" + normalized);
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  const hex = Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, "0")).join("");
-  return "g-" + hex + "@players.lanyhbirds.invalid";
-}
-// Firebase 密碼至少 6 碼，4 位通行碼前面加固定字首。
-function gamePasswordForPin(pin) {
-  return "LanYH-game-" + pin;
-}
-
-function updateChallengeAccountBar() {
-  const bar = document.getElementById("challengeAccountBar");
-  const text = document.getElementById("challengeAccountText");
-  if (!bar || !text) return;
-  const session = loadChallengeSession();
-  if (!session) {
-    bar.style.display = "none";
-    text.textContent = "";
-    return;
-  }
-  text.textContent = `${session.id}  ·  密碼 ••••••`;
-  bar.style.display = "flex";
-}
-
-document.getElementById("switchChallengeAccountBtn")?.addEventListener("click", () => {
-  clearChallengeSession();
-  try { if (fbAuth && fbAuth.currentUser && !settingsUnlocked && !playerPortalSession) fbAuth.signOut(); } catch (_) {}
-  currentPlayerId = "";
-  const idInput = document.getElementById("playerIdInput");
-  const pinInput = document.getElementById("playerPinInput");
-  if (idInput) idInput.value = "";
-  if (pinInput) pinInput.value = "";
-  const rememberEl = document.getElementById("rememberChallengeLogin");
-  if (rememberEl) rememberEl.checked = true;
-  document.getElementById("loginError").style.display = "none";
-  document.getElementById("loginPinError").style.display = "none";
-  document.getElementById("loginModalOverlay").style.display = "flex";
-  setTimeout(() => idInput?.focus(), 0);
+document.querySelectorAll('.mode-btn').forEach(btn=>btn.onclick=async()=>{
+ const mode=btn.dataset.mode;primeEmbeddedMusic();await primeGameAudio();flashModeButton(btn);playModeSelectSound(mode);
+ document.getElementById('birdGrid').classList.remove('tiffany-pulse');
+ if(mode==='challenge')return Member.open('game');
+ speakGuide('請選擇一隻鳥');activateMode(mode);
 });
-const rememberChallengeLoginEl = document.getElementById("rememberChallengeLogin");
-if (rememberChallengeLoginEl) {
-  rememberChallengeLoginEl.checked = isChallengeLoginRemembered();
-  rememberChallengeLoginEl.addEventListener("change", () => {
-    localStorage.setItem(CHALLENGE_REMEMBER_KEY, rememberChallengeLoginEl.checked ? "1" : "0");
-    if (!rememberChallengeLoginEl.checked) clearChallengeSession();
-  });
-}
-
-document.querySelectorAll(".mode-btn").forEach(btn => {
-  btn.onclick = async () => {
-    const mode = btn.dataset.mode;
-    primeEmbeddedMusic();
-    await primeGameAudio();
-    flashModeButton(btn);
-    playModeSelectSound(mode);
-    speakGuide(mode === "challenge" ? "請輸入遊戲 ID 和四位通行碼" : "請選擇一隻鳥");
-    document.getElementById("birdGrid").classList.remove("tiffany-pulse");
-    if (mode === "challenge") {
-      const savedSession = loadChallengeSession();
-      if (FIREBASE_ENABLED) {
-        document.getElementById("loginError").style.display = "none";
-        document.getElementById("loginPinError").style.display = "none";
-
-        if (savedSession) {
-          document.getElementById("playerIdInput").value = savedSession.id;
-          document.getElementById("playerPinInput").value = savedSession.pin;
-          const rememberEl = document.getElementById("rememberChallengeLogin");
-          if (rememberEl) rememberEl.checked = true;
-          document.getElementById("loginModalOverlay").style.display = "none";
-          setTimeout(() => document.getElementById("loginConfirmBtn")?.click(), 0);
-        } else {
-          document.getElementById("playerIdInput").value = currentPlayerId || "";
-          document.getElementById("playerPinInput").value = "";
-          const rememberEl = document.getElementById("rememberChallengeLogin");
-          if (rememberEl) rememberEl.checked = isChallengeLoginRemembered();
-          document.getElementById("loginModalOverlay").style.display = "flex";
-          document.getElementById("playerIdInput").focus();
-        }
-      } else {
-        showChallengeMenu();
-      }
-      return;
-    }
-    activateMode(mode);
-  };
-});
-
-document.getElementById("loginCancelBtn").onclick = () => {
-  document.getElementById("loginModalOverlay").style.display = "none";
-};
-
-document.getElementById("loginConfirmBtn").onclick = async () => {
-  const id = document.getElementById("playerIdInput").value.trim();
-  const pin = document.getElementById("playerPinInput").value.trim();
-  document.getElementById("loginError").style.display = "none";
-  document.getElementById("loginPinError").style.display = "none";
-
-  if (!id) {
-    document.getElementById("loginError").style.display = "block";
-    return;
-  }
-  if (!/^\d{4}$/.test(pin)) {
-    document.getElementById("loginPinError").textContent = "請設定/輸入 4 位數通行碼";
-    document.getElementById("loginPinError").style.display = "block";
-    return;
-  }
-
-  const confirmBtn = document.getElementById("loginConfirmBtn");
-  confirmBtn.disabled = true;
-  confirmBtn.textContent = "載入中...";
-  let loginOk = true;
-
-  try {
-    if (!db) throw new Error("Firestore 未連線");
-
-    // V4.5：遊戲開始與攝影師帳號完全分流。
-    // 遊戲使用 players 集合內獨立的 __game__ 文件，不需申請、不需審核、不需六位認證碼，也不使用 Firebase Authentication。
-    // V7.6：遊戲帳號改用 Firebase 登入（ID 產生登入信箱、通行碼產生密碼）。
-    // 好處：進度與排行榜才能寫進雲端，且通行碼不再以明碼存在資料庫。
-    const gameRef = db.collection("players").doc(gamePlayerDocId(id));
-    const gameEmail = await gameEmailForId(id);
-    const gamePassword = gamePasswordForPin(pin);
-    let gameUser = null;
-    let progressSource = null;   // 還原進度用的資料
-    let migrated = false;        // 是否由舊版（明碼通行碼）帳號搬移而來
-    let wrongPin = false;
-
-    await fbAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
-    try {
-      gameUser = (await fbAuth.signInWithEmailAndPassword(gameEmail, gamePassword)).user;
-    } catch (signErr) {
-      const code = signErr && signErr.code;
-      const authMiss = ["auth/user-not-found", "auth/invalid-credential", "auth/invalid-login-credentials", "auth/wrong-password"].includes(code);
-      if (!authMiss) throw signErr;
-
-      // 登入失敗：判斷是新帳號、舊版帳號，還是通行碼打錯
-      const snap = await gameRef.get();
-      const data = snap.exists ? (snap.data() || {}) : null;
-      if (data && data.ownerUid) {
-        wrongPin = true;                         // 已綁定 Firebase 帳號，通行碼不對
-      } else if (data && data.pin) {
-        if (String(data.pin) === pin) { progressSource = data; migrated = true; }
-        else wrongPin = true;                    // 舊版明碼通行碼
-      } else if (data) {
-        progressSource = data;                   // 只有投票等資料、沒有通行碼：視為新帳號並保留資料
-      } else {
-        // 相容更舊版：搬移舊 players 內的純遊戲帳號
-        try {
-          const legacySnap = await db.collection("players").doc(id).get();
-          if (legacySnap.exists) {
-            const legacy = legacySnap.data() || {};
-            const isLegacyGameAccount = !!legacy.pin && legacy.passwordSet !== true && !legacy.ownerUid && !legacy.setupCode;
-            if (isLegacyGameAccount) {
-              if (String(legacy.pin) === pin) { progressSource = legacy; migrated = true; }
-              else wrongPin = true;
-            }
-          }
-        } catch (legacyErr) {
-          console.warn("舊遊戲帳號搬移略過", legacyErr);
-        }
-      }
-
-      if (!wrongPin) {
-        try {
-          gameUser = (await fbAuth.createUserWithEmailAndPassword(gameEmail, gamePassword)).user;
-        } catch (createErr) {
-          if (createErr && createErr.code === "auth/email-already-in-use") wrongPin = true;
-          else throw createErr;
-        }
-      }
-    }
-
-    if (wrongPin || !gameUser) {
-      loginOk = false;
-      document.getElementById("loginPinError").textContent = "通行碼錯誤，如果這不是你的 ID，請換一個名字";
-      document.getElementById("loginPinError").style.display = "block";
-    } else {
-      if (!progressSource) {
-        const snap2 = await gameRef.get();
-        progressSource = snap2.exists ? (snap2.data() || {}) : {};
-      }
-      const data = progressSource;
-      currentPlayerId = id;
-      currentAnswered = {};
-      totalScore = 0;
-      if (data.progress && typeof data.progress === "object") {
-        currentAnswered = data.progress;
-      } else if (data.birdsDone) {
-        Object.keys(data.birdsDone).forEach(birdId => {
-          if (data.birdsDone[birdId]) {
-            currentAnswered[birdId + "_done"] = true;
-            currentAnswered[birdId + "_captured"] = true;
-          }
-        });
-      }
-      // 舊版曾依解鎖門檻錯算分數；登入時一律由每鳥實際答對題數重建。
-      recalculateTotalScore();
-
-      // 綁定帳號並移除明碼通行碼
-      const update = {
-        id: id,
-        accountType: "game",
-        ownerUid: gameUser.uid,
-        pin: firebase.firestore.FieldValue.delete(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-      };
-      if (!data.createdAt) update.createdAt = firebase.firestore.FieldValue.serverTimestamp();
-      if (migrated) {
-        update.progress = currentAnswered;
-        update.score = totalScore;
-        update.migratedFromLegacyPlayers = true;
-      } else if (data.score === undefined) {
-        update.score = 0;
-        update.progress = {};
-      }
-      await gameRef.set(update, { merge: true });
-    }
-  } catch (err) {
-    console.error("遊戲登入失敗", err);
-    loginOk = false;
-    document.getElementById("loginPinError").textContent = "連線失敗，請再試一次：" + (err.message || err);
-    document.getElementById("loginPinError").style.display = "block";
-  }
-
-  confirmBtn.disabled = false;
-  confirmBtn.textContent = "開始挑戰";
-
-  if (loginOk) {
-    const rememberEl = document.getElementById("rememberChallengeLogin");
-    const shouldRemember = rememberEl ? rememberEl.checked : true;
-    localStorage.setItem(CHALLENGE_REMEMBER_KEY, shouldRemember ? "1" : "0");
-    if (shouldRemember) {
-      try {
-        localStorage.setItem(CHALLENGE_SESSION_KEY, JSON.stringify({ id, pin, savedAt:Date.now() }));
-      } catch (e) {}
-    } else {
-      clearChallengeSession();
-    }
-    document.getElementById("loginModalOverlay").style.display = "none";
-    updateChallengeAccountBar();
-    speakGuide("請選取模式");
-    showChallengeMenu();
-  }
-};
-
-document.getElementById("playerIdInput").addEventListener("keydown", (e) => {
-  if (e.key === "Enter") document.getElementById("loginConfirmBtn").click();
-});
-document.getElementById("playerPinInput").addEventListener("keydown", (e) => {
-  if (e.key === "Enter") document.getElementById("loginConfirmBtn").click();
-});
-
 // ---------- 挑戰選單:三種模式 ----------
 function speakChallengeCardSubtitle(buttonId) {
   const btn = document.getElementById(buttonId);
@@ -6242,9 +5955,9 @@ async function enterSettings() {
   document.querySelector('#settingsSubnav .tab-btn[data-view="admin"]').classList.add("active");
   try { await loadCommunityBirdsFromFirestore(); renderAdminList(); } catch (_) {}
   loadSubmissionModeration();
-  loadPlayerApplications();
+
   loadPlayerList();
-  speakGreeting("管理者你好，要管理鳥類、族群，還是審核玩家？");
+  speakGreeting("管理者你好，要管理鳥類、族群，還是回覆鳥友？");
 }
 
 async function exitSettings() {
@@ -6260,9 +5973,8 @@ async function exitSettings() {
   settingsUnlocked = false;
   currentAdminUser = null;
   document.getElementById('btQueue')?.replaceChildren();
-  if (fbAuth) {
-    try { await fbAuth.signOut(); } catch (err) { console.error("管理員登出失敗", err); }
-  }
+  document.getElementById('playerList').replaceChildren();cachedAdminPlayers=[];
+  if(fbAuth&&!isSettingsPasswordRemembered())await fbAuth.signOut();
   if (window.__birdGuideGameLayerEntered !== true) {
     document.getElementById("bird-list-panel").style.display = "none";
     showHomeWelcome(true);
@@ -6298,12 +6010,16 @@ document.getElementById("groupBtn").onclick = () => enterGroups();
 document.getElementById("groupsBackBtn").onclick = () => exitGroups();
 
 async function openSettingsLogin() {
+  if(fbAuth?.currentUser&&isSettingsPasswordRemembered()&&fbAuth.currentUser.email===localStorage.getItem(SETTINGS_EMAIL_KEY)){
+    try{if(await isAuthorizedAdmin(fbAuth.currentUser)){settingsUnlocked=true;currentAdminUser=fbAuth.currentUser;return enterSettings()}}catch{}
+  }
   settingsUnlocked = false;
   currentAdminUser = null;
   document.getElementById('btQueue')?.replaceChildren();
   const rememberEl = document.getElementById("rememberSettingsPassword");
   const emailInput = document.getElementById("settingsEmailInput");
   const passwordInput = document.getElementById("settingsPasswordInput");
+  passwordInput.type="password";document.getElementById("mAdminPeek").textContent="顯示密碼";
   const remembered = isSettingsPasswordRemembered();
   if (rememberEl) rememberEl.checked = remembered;
   if (emailInput) emailInput.value = remembered ? (localStorage.getItem(SETTINGS_EMAIL_KEY) || "") : "";
@@ -6370,7 +6086,7 @@ async function submitSettingsPassword() {
   try {
     const rememberEl = document.getElementById("rememberSettingsPassword");
     const shouldRemember = !!(rememberEl && rememberEl.checked);
-    await fbAuth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
+    await fbAuth.setPersistence(shouldRemember?"local":"session");
     const credential = await fbAuth.signInWithEmailAndPassword(email, password);
     const allowed = await isAuthorizedAdmin(credential.user);
     if (!allowed) {
@@ -6425,7 +6141,7 @@ document.querySelectorAll('#settingsSubnav .tab-btn[data-view]').forEach(btn => 
     document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
     document.getElementById("view-" + btn.dataset.view).classList.add("active");
     if (btn.dataset.view === "groups") { renderGroupBirdCheckboxes(); renderGroupList(); updateActiveGroupDisplay(); }
-    if (btn.dataset.view === "admin") { loadSubmissionModeration(); loadPlayerApplications(); loadPlayerList(); }
+    if (btn.dataset.view === "admin") { loadSubmissionModeration();  loadPlayerList(); }
   };
 });
 
@@ -6525,11 +6241,11 @@ function renderScenePreview() {
       ["v59BirdPkModal", "v59BirdPkModalClose"],
       ["leaderboardModalOverlay", "leaderboardCloseBtn"],
       ["passwordModalOverlay", "passwordCancelBtn"],
-      ["loginModalOverlay", "loginCancelBtn"]
+      ["memberDialog","mClose"]
     ];
     for (const pair of overlayActions) {
       const overlay = document.getElementById(pair[0]);
-      if (overlay && overlay.style.display !== "none") {
+      if (overlay && (overlay.tagName==="DIALOG"?overlay.open:overlay.style.display !== "none")) {
         document.getElementById(pair[1])?.click();
         return;
       }
@@ -6630,9 +6346,7 @@ function renderScenePreview() {
 })();
 
 
-// ---------- V4.2 玩家申請、同裝置認證碼與個人資料 ----------
-const PLAYER_PENDING_ID_KEY = "birdGuidePendingPlayerIdV4";
-let playerPortalMode = "choice";
+
 let playerPortalSession = null;
 
 function setPlayerPortalStatus(message, type = "info") {
@@ -6645,124 +6359,15 @@ function setPlayerPortalStatus(message, type = "info") {
 function setBirdfriendAuthState(loggedIn) {
   const badge = document.getElementById("birdfriendAuthStatusBadge");
   if (!badge) return;
-  badge.textContent = loggedIn ? "已登入" : "未認證";
+  badge.textContent = loggedIn ? "已登入" : "未登入";
   badge.style.background = loggedIn ? "#dff3e6" : "#ece7df";
   badge.style.color = loggedIn ? "#2f7650" : "#7a746b";
 }
 
-function setBirdfriendAuthControlsVisible(visible) {
-  const guide = document.getElementById("birdfriendEntryGuide");
-  const sw = document.getElementById("birdfriendAuthSwitch");
-  if (guide) guide.style.display = visible ? "block" : "none";
-  if (sw) sw.style.display = visible ? "grid" : "none";
-}
-
-function setPlayerPortalMode(mode) {
-  playerPortalMode = ["choice","grant","setup","login","edit"].includes(mode) ? mode : "choice";
-  if (playerPortalMode !== "edit") { setBirdfriendAuthState(false); setBirdfriendAuthControlsVisible(true); }
-  if (playerPortalMode !== "edit") playerPortalSession = null;
-  const grantTab = document.getElementById("playerGrantTab");
-  const loginTab = document.getElementById("playerLoginTab");
-  const entry = document.getElementById("portalEntryFields");
-  const pwdField = document.getElementById("portalPasswordField");
-  const codePanel = document.getElementById("playerCodePanel");
-  const profile = document.getElementById("playerProfileFields");
-  const upload = document.getElementById("playerUploadPanel");
-  const submit = document.getElementById("playerPortalSubmit");
-  const idEl = document.getElementById("portalPlayerId");
-
-  grantTab?.classList.toggle("active", playerPortalMode === "grant" || playerPortalMode === "setup");
-  loginTab?.classList.toggle("active", playerPortalMode === "login" || playerPortalMode === "edit");
-  if (entry) entry.style.display = ["grant","setup","login"].includes(playerPortalMode) ? "block" : "none";
-  if (pwdField) pwdField.style.display = playerPortalMode === "login" ? "block" : "none";
-  if (codePanel) codePanel.style.display = playerPortalMode === "setup" ? "block" : "none";
-  if (profile) profile.style.display = playerPortalMode === "edit" ? "block" : "none";
-  if (upload) upload.style.display = playerPortalMode === "edit" ? "block" : "none";
-  if (submit) {
-    submit.style.display = playerPortalMode === "choice" ? "none" : "block";
-    submit.textContent = playerPortalMode === "grant" ? "取得授權碼" :
-      playerPortalMode === "setup" ? "驗證授權並設定密碼" :
-      playerPortalMode === "edit" ? "儲存我的資料" : "鳥友登入";
-  }
-  if (idEl) idEl.disabled = playerPortalMode === "setup" || playerPortalMode === "edit";
-  if (playerPortalMode === "login") document.getElementById("portalPlayerPin").value = "";
-  if (playerPortalMode === "grant") {
-    document.getElementById("portalPlayerPin").value = "";
-    document.getElementById("portalSetupCode").value = "";
-    document.getElementById("portalNewPassword").value = "";
-  }
-  const backBtn = document.getElementById("playerPortalBackBtn");
-  if (backBtn) {
-    backBtn.textContent = (playerPortalMode === "edit" || playerPortalMode === "setup")
-      ? "← 回上一頁"
-      : "← 返回首頁";
-  }
-  setPlayerPortalStatus("");
-}
-
-async function backPlayerPortalOneLayer() {
-  if (birdfriendEditingRecord) {
-    resetBirdfriendUploadForm();
-    return;
-  }
-  if (playerPortalMode === "edit") {
-    playerPortalSession = null;
-    try { if (fbAuth && fbAuth.currentUser) await fbAuth.signOut(); } catch (_) {}
-    setPlayerPortalMode("login");
-    return;
-  }
-  if (playerPortalMode === "setup") {
-    setPlayerPortalMode("grant");
-    return;
-  }
-  backToHome();
-}
-
-function birdfriendNewCode() {
-  const random = crypto.getRandomValues(new Uint32Array(1))[0] % 1000000;
-  return String(random).padStart(6, "0");
-}
-
-async function createBirdfriendAuthUser(id, password) {
-  const email = await playerEmailForId(id);
-  const appName = "birdfriend-setup-" + Date.now() + "-" + Math.random().toString(36).slice(2);
-  const secondaryApp = firebase.initializeApp(FIREBASE_CONFIG, appName);
-  const secondaryAuth = secondaryApp.auth();
-  try {
-    const created = await secondaryAuth.createUserWithEmailAndPassword(email, password);
-    return created.user.uid;
-  } finally {
-    try { await secondaryAuth.signOut(); } catch (_) {}
-    try { await secondaryApp.delete(); } catch (_) {}
-  }
-}
-
-function showBirdfriendWaiting(id) {
-  setBirdfriendAuthState(false);
-  setBirdfriendAuthControlsVisible(true);
-  playerPortalMode = "login";
-  playerPortalSession = null;
-  document.getElementById("portalPlayerId").disabled = false;
-  document.getElementById("portalPlayerId").value = id;
-  document.getElementById("portalEntryFields").style.display = "block";
-  document.getElementById("portalPasswordField").style.display = "block";
-  document.getElementById("playerCodePanel").style.display = "none";
-  document.getElementById("playerProfileFields").style.display = "none";
-  document.getElementById("playerUploadPanel").style.display = "none";
-  document.getElementById("playerPortalSubmit").style.display = "block";
-  document.getElementById("playerPortalSubmit").textContent = "鳥友登入";
-  document.getElementById("playerGrantTab")?.classList.remove("active");
-  document.getElementById("playerLoginTab")?.classList.add("active");
-  setPlayerPortalStatus("帳號與密碼已完成設定，目前等待管理員核准。核准後按『鳥友登入』即可進入影像館。", "ok");
-}
 
 function showPlayerProfile(id, data, user) {
   setBirdfriendAuthState(true);
-  setBirdfriendAuthControlsVisible(false);
-  playerPortalSession = { id, uid:user.uid };
-  playerPortalMode = "edit";
-  document.getElementById("portalEntryFields").style.display = "none";
-  document.getElementById("playerCodePanel").style.display = "none";
+  playerPortalSession = {id, uid:user.uid};
   document.getElementById("playerProfileFields").style.display = "block";
   document.getElementById("playerUploadPanel").style.display = "block";
   document.getElementById("portalDisplayName").value = data.displayName || data.id || id;
@@ -6770,8 +6375,7 @@ function showPlayerProfile(id, data, user) {
   document.getElementById("portalBio").value = data.bio || "";
   document.getElementById("playerPortalSubmit").style.display = "block";
   document.getElementById("playerPortalSubmit").textContent = "儲存我的資料";
-  document.getElementById("playerGrantTab")?.classList.remove("active");
-  document.getElementById("playerLoginTab")?.classList.add("active");
+
   setPlayerPortalStatus("已登入。請選擇『野生鳥類』或『寵鳥萌照』開始上傳。", "ok");
   loadBirdfriendMyPhotos();
   if (gallerySubmissionTarget) {
@@ -6781,20 +6385,9 @@ function showPlayerProfile(id, data, user) {
   }
 }
 
-function openPlayerPortal() {
-  hideHomeWelcome(); stopCaptureGame();
-  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
-  document.getElementById("view-player-portal").classList.add("active");
-  setBirdfriendAuthState(false);
-  setBirdfriendAuthControlsVisible(true);
-  setPlayerPortalMode("login");
-  const pendingId = localStorage.getItem(PLAYER_PENDING_ID_KEY) || "";
-  if (pendingId) document.getElementById("portalPlayerId").value = pendingId;
-}
-document.getElementById("playerPortalBtn")?.addEventListener("click", openPlayerPortal);
-document.getElementById("playerPortalBackBtn")?.addEventListener("click", backPlayerPortalOneLayer);
-document.getElementById("playerGrantTab")?.addEventListener("click", () => setPlayerPortalMode("grant"));
-document.getElementById("playerLoginTab")?.addEventListener("click", () => setPlayerPortalMode("login"));
+function backPlayerPortalOneLayer(){gallerySubmissionTarget=null;backToHome()}
+document.getElementById('playerPortalBtn').onclick=()=>{gallerySubmissionTarget=null;Member.open('photo')};
+document.getElementById('playerPortalBackBtn').onclick=backPlayerPortalOneLayer;
 
 let birdfriendPhotoCategory = "wild";
 function renderBirdfriendCoreSearch(){
@@ -7018,7 +6611,7 @@ function birdfriendLevelForUploadCount(count) {
 async function readBirdfriendGameScore(id) {
   if (!db || !id) return 0;
   try {
-    const snap = await db.collection("players").doc(gamePlayerDocId(id)).get();
+    const snap = await db.collection("players").doc(id).get();
     if (snap.exists) return Math.max(0, Number((snap.data() || {}).score) || 0);
   } catch (err) { console.warn("鳥友級分讀取失敗", err); }
   return 0;
@@ -7087,65 +6680,6 @@ async function refreshDailyQuotaDisplay() {
     updateDailyQuotaDisplay(snap.exists ? dailyQuotaCount(snap.data() || {}) : 0);
   } catch (_) { updateDailyQuotaDisplay(0); }
 }
-async function reserveDailySpeciesUpload(payload) {
-  const speciesKey = birdfriendSpeciesQuotaKey(payload);
-  if (!speciesKey || speciesKey.endsWith(":")) throw new Error("無法辨識投稿種類，請確認鳥名或品種。");
-  const playerRef = db.collection("players").doc(playerPortalSession.id);
-  let newlyReserved = false;
-  await db.runTransaction(async tx => {
-    const snap = await tx.get(playerRef);
-    const pdata = snap.exists ? (snap.data() || {}) : null;
-    if (!pdata || pdata.ownerUid !== playerPortalSession.uid || pdata.accountStatus !== "approved") throw new Error("帳號尚未核准，不能投稿照片");
-
-    const dateKey = taipeiDateKey();
-    const old = pdata.dailyPhotoUploadQuota || {};
-    const species = old.dateKey === dateKey ? {...(old.species || {})} : {};
-    const legacyReservations = old.dateKey === dateKey ? {...(old.reservations || {})} : {};
-
-    if (!species[speciesKey]) {
-      const used = Object.keys(species).length + Object.keys(legacyReservations).length;
-      if (used >= BIRDFRIEND_DAILY_UPLOAD_LIMIT) {
-        throw new Error("今日已投稿 10 種鳥類，請明天再投稿新的種類。相同種類不重複計次。");
-      }
-      species[speciesKey] = true;
-      newlyReserved = true;
-    }
-
-    tx.set(playerRef, {
-      dailyPhotoUploadQuota:{
-        dateKey,
-        species,
-        reservations: legacyReservations
-      },
-      updatedAt:firebase.firestore.FieldValue.serverTimestamp()
-    }, {merge:true});
-  });
-  await refreshDailyQuotaDisplay();
-  return newlyReserved ? speciesKey : "";
-}
-async function releaseDailySpeciesUpload(speciesKey) {
-  if (!speciesKey || !db || !playerPortalSession) return;
-  const playerRef = db.collection("players").doc(playerPortalSession.id);
-  try {
-    await db.runTransaction(async tx => {
-      const snap = await tx.get(playerRef);
-      if (!snap.exists) return;
-      const pdata = snap.data() || {}, old = pdata.dailyPhotoUploadQuota || {};
-      if (old.dateKey !== taipeiDateKey()) return;
-      const species = {...(old.species || {})};
-      delete species[speciesKey];
-      tx.set(playerRef, {
-        dailyPhotoUploadQuota:{
-          dateKey:old.dateKey,
-          species,
-          reservations:{...(old.reservations || {})}
-        }
-      }, {merge:true});
-    });
-  } catch (_) {}
-  await refreshDailyQuotaDisplay();
-}
-
 async function loadBirdfriendMyPhotos() {
   const box = document.getElementById("birdfriendMyPhotos");
   if (!box || !playerPortalSession || !db) return;
@@ -7221,14 +6755,13 @@ document.getElementById("birdfriendPhotoUploadBtn")?.addEventListener("click", a
   }
 
   btn.disabled = true; btn.textContent = editingId ? "儲存修改中…" : "照片上傳中…";
-  let quotaSpeciesKey = "";
-  let photoRecordSaved = false;
   try {
     const playerRef = db.collection("players").doc(playerPortalSession.id);
     const playerSnap = await playerRef.get();
     const pdata = playerSnap.exists ? playerSnap.data() : null;
-    if (!pdata || pdata.ownerUid !== playerPortalSession.uid || pdata.accountStatus !== "approved") throw new Error("帳號尚未核准，不能上傳或修改照片");
-    if (!editingId) quotaSpeciesKey = await reserveDailySpeciesUpload(payload);
+    if (!pdata || pdata.ownerUid !== playerPortalSession.uid || pdata.accountStatus !== "approved") throw new Error("此會員目前無法使用，不能上傳或修改照片");
+    const q=pdata.dailyPhotoUploadQuota;
+    if(q?.dateKey===taipeiDateKey()&&!q.species?.[birdfriendSpeciesQuotaKey(payload)]&&dailyQuotaCount(pdata)>=10)throw Error('今日已投稿 10 種鳥類，請明天再投稿新的種類。');
 
     let ref, oldData={};
     if (editingId) {
@@ -7255,26 +6788,17 @@ document.getElementById("birdfriendPhotoUploadBtn")?.addEventListener("click", a
         const styledUp = await fbStorageRef.child(storagePath).put(styledBlob);
         photoUrl = await styledUp.ref.getDownloadURL();
       }
-      const oldPaths=[oldData.storagePath,oldData.originalStoragePath].filter(Boolean);
-      for(const oldPath of oldPaths){ if(oldPath!==storagePath && oldPath!==originalStoragePath){ try{await fbStorageRef.child(oldPath).delete();}catch(_){}} }
     }
 
-    const data={...payload, ownerUid:playerPortalSession.uid, playerId:playerPortalSession.id, displayName:pdata.displayName || pdata.id || playerPortalSession.id, photographer:pdata.displayName || pdata.id || playerPortalSession.id, note, photoUrl, storagePath, originalPhotoUrl, originalStoragePath, photoStyle:selectedPhotoStyle, speciesQuotaKey:birdfriendSpeciesQuotaKey(payload), submissionDateKey:taipeiDateKey(), status:"pending", pkPublished:false, updatedAt:firebase.firestore.FieldValue.serverTimestamp()};
-    if (editingId) {
-      data.reviewedAt=firebase.firestore.FieldValue.delete();
-      data.reviewedBy=firebase.firestore.FieldValue.delete();
-      data.rejectedAt=firebase.firestore.FieldValue.delete();
-    }
-    if (!editingId) data.createdAt=firebase.firestore.FieldValue.serverTimestamp();
-    await ref.set(data,{merge:true});
-    photoRecordSaved = true;
+    await Member.api('photo',{photoId:ref.id,data:{...payload,note,photoUrl,storagePath,originalPhotoUrl,originalStoragePath,photoStyle:selectedPhotoStyle}});
+    if(file)for(const path of new Set([oldData.storagePath,oldData.originalStoragePath]))if(path?.startsWith("birdfriendPhotos/"+playerPortalSession.uid+"/")&&path!==storagePath&&path!==originalStoragePath)try{await fbStorageRef.child(path).delete()}catch{}
     const count=payload.category === "wild" ? payload.completedCount : 0;
     resetBirdfriendUploadForm();
     await loadCommunityBirdsFromFirestore();
     await loadBirdfriendMyPhotos();
     setBirdfriendPhotoStatus(payload.category === "wild" ? (`投稿完成：目前 ${count}/15` + (count > 0 ? "，管理員確認公布後即可列入挑戰。" : "，尚無可出題資料。")) : "寵鳥萌照投稿完成，待管理員確認後公布。", "ok");
   } catch (err) {
-    if (quotaSpeciesKey && !photoRecordSaved) await releaseDailySpeciesUpload(quotaSpeciesKey);
+
     setBirdfriendPhotoStatus("儲存失敗：" + String(err.message || err), "error");
   } finally { btn.disabled = false; btn.textContent = birdfriendEditingRecord ? "儲存修改" : "送出照片投稿"; }
 });
@@ -7284,136 +6808,13 @@ syncBirdfriendCategoryUI();
 
 document.getElementById("playerPortalSubmit")?.addEventListener("click", async () => {
   if (!FIREBASE_ENABLED || !db || !fbAuth) { setPlayerPortalStatus("目前無法連接帳號資料庫", "error"); return; }
-  const id = document.getElementById("portalPlayerId").value.trim();
-  const password = document.getElementById("portalPlayerPin").value;
+  const id=playerPortalSession?.id;if(!id)return;
   const btn = document.getElementById("playerPortalSubmit");
-  if (!/^[^/\\]{2,24}$/.test(id)) { setPlayerPortalStatus("帳號需為 2–24 個字，且不可包含斜線", "error"); return; }
+
   btn.disabled = true; btn.textContent = "處理中…";
   try {
     const ref = db.collection("players").doc(id);
 
-    // 1) 明確的首次流程：只有按「取得授權」才建立/取得授權碼。
-    if (playerPortalMode === "grant") {
-      let snap = await ref.get();
-      let data = snap.exists ? (snap.data() || {}) : null;
-      if (data && (data.accountType === "game" || String(snap.id).startsWith("__game__"))) throw new Error("這是遊戲帳號，請另外建立鳥友帳號");
-      if (data && data.passwordSet === true) throw new Error("此鳥友帳號已完成首次授權，請改按『鳥友登入』並輸入密碼。");
-      if (data && data.accountStatus === "disabled") throw new Error("此鳥友帳號目前已停用");
-      if (data && data.accountStatus === "rejected") throw new Error("此鳥友帳號目前未獲核准，請聯絡管理員");
-
-      const setupCode = birdfriendNewCode();
-      const base = {
-        id,
-        accountType:"bird",
-        displayName:(data && data.displayName) || id,
-        favoriteBird:(data && data.favoriteBird) || "",
-        bio:(data && data.bio) || "",
-        accountStatus:(data && data.accountStatus) || "pending",
-        passwordSet:false,
-        setupCode,
-        setupCodeExpiresAt:firebase.firestore.Timestamp.fromMillis(Date.now() + 24 * 60 * 60 * 1000),
-        updatedAt:firebase.firestore.FieldValue.serverTimestamp()
-      };
-      if (!snap.exists) {
-        base.score = 0; base.progress = {}; base.birdsDone = {};
-        base.createdAt = firebase.firestore.FieldValue.serverTimestamp();
-      }
-      await ref.set(base, {merge:true});
-      localStorage.setItem(PLAYER_PENDING_ID_KEY, id);
-      playerPortalMode = "setup";
-      document.getElementById("portalPlayerId").disabled = true;
-      document.getElementById("portalEntryFields").style.display = "block";
-      document.getElementById("portalPasswordField").style.display = "none";
-      document.getElementById("playerCodePanel").style.display = "block";
-      document.getElementById("issuedPlayerCode").textContent = "你的授權碼：" + setupCode;
-      btn.textContent = "驗證授權並設定密碼";
-      setPlayerPortalStatus("授權碼已取得。請輸入這組 6 位授權碼並設定自己的密碼。", "ok");
-      return;
-    }
-
-    // 2) 輸入授權碼 + 自訂密碼。若之前已建立 Firebase Auth 但 Firestore 尚未完成，允許用同一密碼接續修復。
-    if (playerPortalMode === "setup") {
-      const snap = await ref.get();
-      if (!snap.exists) throw new Error("找不到鳥友帳號，請重新按『取得授權』");
-      const data = snap.data() || {};
-      const enteredCode = document.getElementById("portalSetupCode").value.trim();
-      const newPassword = document.getElementById("portalNewPassword").value;
-      const expiresAt = data.setupCodeExpiresAt && data.setupCodeExpiresAt.toMillis ? data.setupCodeExpiresAt.toMillis() : 0;
-      if (!/^\d{6}$/.test(enteredCode) || enteredCode !== String(data.setupCode || "")) throw new Error("六位授權碼不正確");
-      if (expiresAt && Date.now() > expiresAt) throw new Error("授權碼已過期，請重新按『取得授權』");
-      if (newPassword.length < 6) throw new Error("密碼至少需要 6 位");
-
-      const email = await playerEmailForId(id);
-      let user = null;
-      try {
-        const newUid = await createBirdfriendAuthUser(id, newPassword);
-        if (fbAuth.currentUser) await fbAuth.signOut();
-        await fbAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
-        user = (await fbAuth.signInWithEmailAndPassword(email, newPassword)).user;
-        if (!user || user.uid !== newUid) throw new Error("鳥友帳號驗證失敗");
-      } catch (e) {
-        if (e && e.code === "auth/email-already-in-use") {
-          if (fbAuth.currentUser) await fbAuth.signOut();
-          await fbAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
-          user = (await fbAuth.signInWithEmailAndPassword(email, newPassword)).user;
-        } else throw e;
-      }
-      if (!user) throw new Error("鳥友帳號建立失敗");
-
-      await ref.set({
-        ownerUid:user.uid,
-        passwordSet:true,
-        setupCompletedAt:firebase.firestore.FieldValue.serverTimestamp(),
-        setupCode:firebase.firestore.FieldValue.delete(),
-        setupCodeExpiresAt:firebase.firestore.FieldValue.delete(),
-        updatedAt:firebase.firestore.FieldValue.serverTimestamp()
-      }, {merge:true});
-      const fresh = await ref.get();
-      const freshData = fresh.data() || {};
-      if (freshData.accountStatus === "approved") {
-        localStorage.removeItem(PLAYER_PENDING_ID_KEY);
-        showPlayerProfile(id, freshData, user);
-      } else {
-        localStorage.setItem(PLAYER_PENDING_ID_KEY, id);
-        showBirdfriendWaiting(id);
-      }
-      return;
-    }
-
-    // 3) 既有鳥友登入：只做「帳號+密碼驗證 -> 核准狀態 -> 直接進照片上傳」。絕不跳回授權碼。
-    if (playerPortalMode === "login") {
-      if (!password || password.length < 6) throw new Error("請輸入已設定的鳥友密碼");
-      const email = await playerEmailForId(id);
-      if (fbAuth.currentUser) await fbAuth.signOut();
-      await fbAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
-      const user = (await fbAuth.signInWithEmailAndPassword(email, password)).user;
-      if (!user) throw new Error("鳥友登入失敗");
-
-      const snap = await ref.get();
-      if (!snap.exists) throw new Error("找不到這個鳥友帳號；第一次使用請按『取得授權』");
-      const data = snap.data() || {};
-      if (data.accountType === "game" || String(snap.id).startsWith("__game__")) throw new Error("這是遊戲帳號，不是鳥友帳號");
-      if (data.passwordSet !== true) throw new Error("此帳號尚未完成首次授權，請按『取得授權』完成設定");
-      if (data.accountStatus === "pending") { localStorage.setItem(PLAYER_PENDING_ID_KEY, id); showBirdfriendWaiting(id); return; }
-      if (data.accountStatus === "rejected") throw new Error("此鳥友帳號未獲核准，請聯絡管理員");
-      if (data.accountStatus === "disabled") throw new Error("此鳥友帳號目前已停用");
-      if (data.accountStatus !== "approved") throw new Error("此鳥友帳號尚未核准");
-
-      // 相容舊版：只要成功登入「此帳號對應的 Firebase Auth」，即可安全修正舊 ownerUid 綁定。
-      if (data.ownerUid !== user.uid) {
-        try {
-          await ref.set({ownerUid:user.uid, updatedAt:firebase.firestore.FieldValue.serverTimestamp()}, {merge:true});
-          data.ownerUid = user.uid;
-        } catch (repairErr) {
-          throw new Error("帳號密碼已驗證成功，但舊資料綁定尚未更新。請管理員重新整理鳥友帳號後再試。");
-        }
-      }
-      localStorage.removeItem(PLAYER_PENDING_ID_KEY);
-      showPlayerProfile(id, data, user);
-      return;
-    }
-
-    if (playerPortalMode === "edit") {
       const user = fbAuth.currentUser;
       if (!user || !playerPortalSession || playerPortalSession.uid !== user.uid) throw new Error("登入狀態已失效");
       const ownSnap = await ref.get();
@@ -7426,7 +6827,7 @@ document.getElementById("playerPortalSubmit")?.addEventListener("click", async (
       }, {merge:true});
       setPlayerPortalStatus("你的個人資料已儲存。", "ok");
       return;
-    }
+
   } catch (err) {
     const code = err && err.code;
     if (code === "auth/operation-not-allowed") setPlayerPortalStatus("請先在 Firebase Authentication 啟用電子郵件/密碼登入。", "error");
@@ -7435,10 +6836,7 @@ document.getElementById("playerPortalSubmit")?.addEventListener("click", async (
     setTimeout(() => document.getElementById("playerPortalStatus")?.scrollIntoView({behavior:"smooth", block:"center"}), 0);
   } finally {
     btn.disabled = false;
-    if (playerPortalMode === "grant") btn.textContent = "取得授權碼";
-    else if (playerPortalMode === "setup") btn.textContent = "驗證授權並設定密碼";
-    else if (playerPortalMode === "edit") btn.textContent = "儲存我的資料";
-    else if (playerPortalMode === "login") btn.textContent = "鳥友登入";
+    btn.textContent="儲存我的資料";
   }
 });
 
@@ -7528,57 +6926,10 @@ async function reviewPhotoSubmission(docId, status) {
 }
 function toggleSubmissionReview(){toggleAdminCompactCard("submissionReviewCard","toggleSubmissionReviewBtn");}
 
-async function loadPlayerApplications() {
-  const list = document.getElementById("playerApplicationList");
-  if (!list) return;
-  if (!(await requireAdminSession())) { list.innerHTML = '<div class="hint">請先登入管理員帳號</div>'; return; }
-  if (!db) { list.innerHTML = '<div class="hint">帳號資料庫未連線</div>'; return; }
-  list.innerHTML = '<div class="hint">載入中...</div>';
-  try {
-    const snapshot = await db.collection("players").get();
-    const pending = [];
-    snapshot.forEach(doc => { const data = doc.data(); if (data.systemDocument === true) return; if (data.accountType !== "game" && !String(doc.id).startsWith("__game__") && data.accountStatus === "pending") pending.push({ docId:doc.id, ...data }); });
-    list.innerHTML = "";
-    const pc=document.getElementById("pendingPlayerCount"); if(pc) pc.textContent=String(pending.length);
-    if (!pending.length) { list.innerHTML = '<div class="hint">目前沒有待審核申請</div>'; return; }
-    pending.forEach(player => {
-      const row = document.createElement("div"); row.className = "player-review-row";
-      const info = document.createElement("div");
-      const name = document.createElement("div"); name.className = "player-review-name"; name.textContent = player.displayName || player.id || player.docId;
-      const meta = document.createElement("div"); meta.className = "player-review-meta"; meta.textContent = "帳號：" + (player.id || player.docId) + (player.favoriteBird ? " · 喜歡「" + player.favoriteBird + "」" : "");
-      info.append(name, meta);
-      const actions = document.createElement("div"); actions.className = "player-review-actions";
-      const approve = document.createElement("button"); approve.className = "approve-btn"; approve.textContent = "同意";
-      const reject = document.createElement("button"); reject.className = "reject-btn"; reject.textContent = "拒絕";
-      approve.onclick = () => reviewPlayerApplication(player.docId, "approved");
-      reject.onclick = () => reviewPlayerApplication(player.docId, "rejected");
-      actions.append(approve, reject); row.append(info, actions); list.appendChild(row);
-    });
-  } catch (err) { list.innerHTML = '<div class="hint">讀取失敗：' + String(err.message || err) + '</div>'; }
-}
-async function reviewPlayerApplication(docId, status) {
-  if (!db || !(await requireAdminSession())) return;
-  try {
-    const update = {
-      accountStatus:status,
-      reviewedAt:firebase.firestore.FieldValue.serverTimestamp(),
-      reviewedBy:currentAdminUser.uid
-    };
-    // 新流程：授權碼由鳥友首次登入時自動取得；管理員只負責核准或拒絕，不改動已設定的密碼。
-    if (status !== "approved") {
-      update.setupCode = firebase.firestore.FieldValue.delete();
-      update.setupCodeExpiresAt = firebase.firestore.FieldValue.delete();
-    }
-    await db.collection("players").doc(docId).set(update, { merge:true });
-    await loadPlayerApplications();
-    await loadPlayerList();
-  }
-  catch (err) { alert("審核失敗：" + err.message); }
-}
 
 let cachedAdminPlayers = [];
 function playerStatusText(status) {
-  return ({approved:"已核准",pending:"待審核",rejected:"已拒絕",disabled:"已停用"})[status] || (status || "未設定");
+  return ({approved:"正常",pending:"待首次登入",rejected:"已拒絕",disabled:"已停用"})[status] || (status || "未設定");
 }
 function playerStatusClass(status) {
   return "player-status-" + (["approved","pending","rejected","disabled"].includes(status) ? status : "disabled");
@@ -7593,7 +6944,7 @@ function accountTypeOf(player) {
   return (player.accountType === "game" || String(player.docId || "").startsWith("__game__")) ? "game" : "bird";
 }
 function accountTypeText(player) {
-  return accountTypeOf(player) === "game" ? "遊戲帳號" : "鳥友帳號";
+  return player.accountType==="member"?"共用會員":accountTypeOf(player)==="game"?"舊遊戲帳號":"舊投稿帳號";
 }
 function renderPlayerList() {
   const list = document.getElementById("playerList");
@@ -7605,38 +6956,26 @@ function renderPlayerList() {
   const players = all.filter(p => !keyword || String(p.id || p.docId || "").toLowerCase().includes(keyword) || String(p.displayName || "").toLowerCase().includes(keyword) || accountTypeText(p).includes(keyword));
   if (summary) {
     const count = st => all.filter(p => (p.accountStatus || "pending") === st).length;
-    const gameCount = all.filter(p => accountTypeOf(p) === "game").length;
-    const birdCount = all.filter(p => accountTypeOf(p) === "bird").length;
-    summary.innerHTML = `<span>全部 ${all.length}</span><span>遊戲帳號 ${gameCount}</span><span>鳥友帳號 ${birdCount}</span><span>已核准 ${count("approved")}</span><span>待審核 ${count("pending")}</span><span>已停用 ${count("disabled")}</span>`;
+    summary.innerHTML='<span>全部 '+all.length+'</span><span>共用會員 '+all.filter(p=>p.accountType==="member").length+'</span><span>停用 '+count("disabled")+'</span>';
   }
   list.innerHTML = "";
   if (!players.length) { list.innerHTML = '<div class="hint">沒有符合條件的帳號</div>'; return; }
   players.forEach(player => {
     const type = accountTypeOf(player);
-    const status = type === "game" ? "approved" : (player.accountStatus || "pending");
+    const status=player.accountStatus || (type==="game"?"approved":"pending");
     const row = document.createElement("div"); row.className = "player-review-row";
     const info = document.createElement("div");
     const name = document.createElement("div"); name.className = "player-review-name";
     name.append(document.createTextNode(player.displayName || player.id || player.docId));
-    const typeBadge = document.createElement("span"); typeBadge.className = "account-type-badge " + (type === "game" ? "account-type-game" : "account-type-bird"); typeBadge.textContent = type === "game" ? "遊戲" : "鳥友"; name.appendChild(typeBadge);
-    if (type === "bird") {
+    const typeBadge = document.createElement("span"); typeBadge.className = "account-type-badge " + (type === "game" ? "account-type-game" : "account-type-bird"); typeBadge.textContent=accountTypeText(player);name.appendChild(typeBadge);
+    {
       const badge = document.createElement("span"); badge.className = "player-status-badge " + playerStatusClass(status); badge.textContent = playerStatusText(status); name.appendChild(badge);
     }
-    const score = player.progress && Number.isFinite(Number(player.progress.score)) ? Number(player.progress.score) : 0;
+    const score=Number(player.score||0);
     const rawId = player.id || player.docId || "";
     const visibleId = type === "game" && String(rawId).startsWith("__game__") ? decodeURIComponent(String(rawId).slice(8)) : rawId;
     const meta = document.createElement("div"); meta.className = "player-review-meta";
-    meta.textContent = (type === "game" ? "遊戲帳號：" : "鳥友帳號：") + visibleId + " · 分數：" + score;
-    // 管理員測試用：尚未設定密碼的鳥友帳號，直接顯示目前有效的 6 位授權碼與剩餘時間
-    if (type === "bird" && player.passwordSet !== true && player.setupCode) {
-      const expMs = player.setupCodeExpiresAt && player.setupCodeExpiresAt.toMillis ? player.setupCodeExpiresAt.toMillis() : 0;
-      const leftMin = Math.floor((expMs - Date.now()) / 60000);
-      const codeLine = document.createElement("div");
-      codeLine.className = "player-review-meta";
-      codeLine.style.cssText = "font-weight:700;color:#b25b00;";
-      codeLine.textContent = "授權碼：" + player.setupCode + (leftMin > 0 ? "（約剩 " + Math.floor(leftMin / 60) + " 小時 " + (leftMin % 60) + " 分）" : "（已過期，請按重新產生）");
-      meta.appendChild(codeLine);
-    }
+    meta.textContent="帳號　"+visibleId+" · 分數 "+score;
     info.append(name, meta);
     const actions = document.createElement("div"); actions.className = "player-review-actions";
     const view = document.createElement("button"); view.className = "view-player-btn"; view.textContent = "查看";
@@ -7654,22 +6993,18 @@ function renderPlayerList() {
         "喜歡的鳥：" + (player.favoriteBird || "—"),
         "自我介紹：" + (player.bio || "—")
       );
-      detailLines.splice(detailLines.length - 1, 0, "密碼設定：" + (player.passwordSet ? "已完成" : "尚未完成"));
+
     }
     detail.textContent = detailLines.join("\n");
     view.onclick = () => { detail.classList.toggle("show"); view.textContent = detail.classList.contains("show") ? "收合" : "查看"; };
     actions.appendChild(view);
 
-    if (type === "bird") {
-      if (status === "pending") {
-        const approve = document.createElement("button"); approve.className = "approve-btn"; approve.textContent = "核准"; approve.onclick = () => reviewPlayerApplication(player.docId, "approved"); actions.appendChild(approve);
-        if (!player.passwordSet) { const codeBtn = document.createElement("button"); codeBtn.className = "view-player-btn"; codeBtn.textContent = "授權碼"; codeBtn.onclick = () => regenerateBirdfriendSetupCode(player); actions.appendChild(codeBtn); }
-      } else if (status === "approved") {
-        if (!player.passwordSet) { const codeBtn = document.createElement("button"); codeBtn.className = "approve-btn"; codeBtn.textContent = "授權碼"; codeBtn.onclick = () => regenerateBirdfriendSetupCode(player); actions.appendChild(codeBtn); }
-        const disable = document.createElement("button"); disable.className = "disable-player-btn"; disable.textContent = "停用"; disable.onclick = () => setPlayerAccountStatus(player.docId, "disabled"); actions.appendChild(disable);
-      } else {
-        const restore = document.createElement("button"); restore.className = "restore-player-btn"; restore.textContent = "恢復"; restore.onclick = () => setPlayerAccountStatus(player.docId, "approved"); actions.appendChild(restore);
-      }
+    if(player.ownerUid&&!player.mergedInto){
+      const msg=document.createElement("button");msg.className="approve-btn";msg.textContent="一對一對話";
+      msg.onclick=()=>Member.contact(player.docId);actions.append(msg);
+      const change=document.createElement("button");const off=status==="disabled"||status==="rejected";
+      change.className=off?"restore-player-btn":"disable-player-btn";change.textContent=off?"恢復":"停用";
+      change.onclick=()=>setPlayerAccountStatus(player.docId,off?"approved":"disabled");actions.append(change);
     }
     const del = document.createElement("button"); del.className = "delete-player-btn"; del.textContent = "刪除";
     del.onclick = () => deleteManagedAccount(player);
@@ -7679,9 +7014,9 @@ function renderPlayerList() {
 }
 
 function toggleAdminCompactCard(cardId,btnId){const c=document.getElementById(cardId),b=document.getElementById(btnId);if(!c||!b)return;c.classList.toggle("expanded");const open=c.classList.contains("expanded");b.textContent=open?"收起":"展開";b.setAttribute("aria-expanded",String(open));}
-document.getElementById("togglePlayerApplicationsBtn")?.addEventListener("click",e=>{e.stopPropagation();toggleAdminCompactCard("playerApplicationCard","togglePlayerApplicationsBtn");});
+
 document.getElementById("togglePlayerListBtn")?.addEventListener("click",e=>{e.stopPropagation();toggleAdminCompactCard("playerListCard","togglePlayerListBtn");});
-document.getElementById("playerApplicationHead")?.addEventListener("click",()=>toggleAdminCompactCard("playerApplicationCard","togglePlayerApplicationsBtn"));
+
 document.getElementById("playerListHead")?.addEventListener("click",()=>toggleAdminCompactCard("playerListCard","togglePlayerListBtn"));
 document.getElementById("toggleSubmissionReviewBtn")?.addEventListener("click",e=>{e.stopPropagation();toggleSubmissionReview();});
 document.getElementById("submissionReviewHead")?.addEventListener("click",toggleSubmissionReview);
@@ -7713,41 +7048,11 @@ async function setPlayerAccountStatus(docId, status) {
     const snap = await ref.get();
     const data = snap.exists ? snap.data() : {};
     const update = { accountStatus:status, reviewedAt:firebase.firestore.FieldValue.serverTimestamp(), reviewedBy:currentAdminUser.uid };
-    if (status === "approved" && data.passwordSet !== true) {
-      const random = crypto.getRandomValues(new Uint32Array(1))[0] % 1000000;
-      update.setupCode = String(random).padStart(6, "0");
-      update.setupCodeExpiresAt = firebase.firestore.Timestamp.fromMillis(Date.now() + 24 * 60 * 60 * 1000);
-      update.passwordSet = false;
-    }
+
     await ref.set(update, {merge:true});
-    await loadPlayerApplications();
+
     await loadPlayerList();
   } catch (err) { alert(action + "失敗：" + String(err.message || err)); }
-}
-async function regenerateBirdfriendSetupCode(player) {
-  if (!db || !(await requireAdminSession())) return;
-  if (accountTypeOf(player) !== "bird") { alert("遊戲帳號不使用鳥友授權碼。"); return; }
-  const visibleId = player.id || player.docId || "";
-  if (player.passwordSet === true) {
-    alert("此鳥友帳號已完成密碼設定，不需要一次性授權碼。若要重新設定登入密碼，應使用獨立的密碼重設流程，避免破壞現有帳號。");
-    return;
-  }
-  if (!confirm(`要為鳥友「${visibleId}」重新產生 6 位授權碼嗎？\n\n新授權碼有效 24 小時；這不會改變管理員的核准狀態。`)) return;
-  try {
-    const random = crypto.getRandomValues(new Uint32Array(1))[0] % 1000000;
-    const code = String(random).padStart(6, "0");
-    await db.collection("players").doc(player.docId).set({
-      setupCode: code,
-      setupCodeExpiresAt: firebase.firestore.Timestamp.fromMillis(Date.now() + 24 * 60 * 60 * 1000),
-      setupCodeRegeneratedAt: firebase.firestore.FieldValue.serverTimestamp(),
-      setupCodeRegeneratedBy: currentAdminUser.uid,
-      passwordSet: false
-    }, {merge:true});
-    await loadPlayerList();
-    alert(`鳥友「${visibleId}」的新授權碼：${code}\n\n有效期限：24 小時\n舊授權碼已失效。`);
-  } catch (err) {
-    alert("授權碼產生失敗：" + String(err.message || err));
-  }
 }
 
 async function deleteManagedAccount(player) {
@@ -7761,14 +7066,14 @@ async function deleteManagedAccount(player) {
   if (!confirm(warning)) return;
   try {
     await db.collection("players").doc(player.docId).delete();
-    await loadPlayerApplications();
+
     await loadPlayerList();
     alert(type === "game" ? "遊戲帳號已刪除。" : "鳥友資料已刪除。");
   } catch (err) {
     alert("刪除失敗：" + String(err.message || err));
   }
 }
-document.getElementById("refreshPlayerApplicationsBtn")?.addEventListener("click", async () => { await loadPlayerApplications(); await loadPlayerList(); });
+
 document.getElementById("refreshPlayerListBtn")?.addEventListener("click", loadPlayerList);
 document.getElementById("playerListSearch")?.addEventListener("input", renderPlayerList);
 document.getElementById("clearPlayerSearchBtn")?.addEventListener("click", () => { const el=document.getElementById("playerListSearch"); if(el) el.value=""; renderPlayerList(); });
@@ -7795,14 +7100,7 @@ function v59PkBaseBird(bird) {
 }
 
 function v59PkVoter() {
-  if (currentPlayerId) {
-    return {
-      key:"game_" + gamePlayerDocId(currentPlayerId),
-      playerDocId:gamePlayerDocId(currentPlayerId),
-      label:currentPlayerId,
-      type:"game"
-    };
-  }
+
   if (playerPortalSession && fbAuth && fbAuth.currentUser && fbAuth.currentUser.uid === playerPortalSession.uid) {
     return {
       key:"birdfriend_" + fbAuth.currentUser.uid,
@@ -7937,37 +7235,7 @@ async function openGalleryBirdSubmission(bird) {
     name: base.name || bird.name || ""
   };
 
-  const voter = v59PkVoter();
-
-  // 只有遊戲規則代號：不能直接投稿，導向鳥友帳號申請。
-  if (voter && voter.type === "game") {
-    alert("照片投稿需要鳥友帳號。你目前只有遊戲帳號／遊戲代號，請先申請鳥友帳號。");
-    openPlayerPortal();
-    setPlayerPortalMode("grant");
-    setPlayerPortalStatus(`請先申請鳥友帳號；核准登入後即可投稿「${gallerySubmissionTarget.name}」。`, "info");
-    return;
-  }
-
-  // 已登入鳥友帳號：直接進入該鳥種投稿表單。
-  if (playerPortalSession && fbAuth && fbAuth.currentUser && fbAuth.currentUser.uid === playerPortalSession.uid) {
-    try {
-      const snap = await db.collection("players").doc(playerPortalSession.id).get();
-      const data = snap.exists ? (snap.data() || {}) : {};
-      if (data.accountStatus === "approved" && data.accountType !== "game") {
-        hideHomeWelcome(); stopCaptureGame();
-        document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
-        document.getElementById("view-player-portal").classList.add("active");
-        showPlayerProfile(playerPortalSession.id, data, fbAuth.currentUser);
-        applyGallerySubmissionTarget();
-        return;
-      }
-    } catch (_) {}
-  }
-
-  // 尚未登入鳥友帳號：先進登入；登入成功後自動帶入這隻鳥。
-  openPlayerPortal();
-  setPlayerPortalMode("login");
-  setPlayerPortalStatus(`已有鳥友帳號請先登入；登入後會直接進入「${gallerySubmissionTarget.name}」投稿。若尚未申請，請按「取得授權」。`, "info");
+  return Member.open('photo');
 }
 
 async function renderV59BirdPk(bird, gridId, statusId, force) {
@@ -8021,7 +7289,7 @@ async function renderV59BirdPk(bird, gridId, statusId, force) {
   } else if (state.voterImageId) {
     v59SetPkStatus(statusId, "已投 1 票・點另一張可改投", "ok");
   } else {
-    v59SetPkStatus(statusId, v59PkVoter() ? "點選喜歡的圖片投下愛心" : "登入遊戲帳號或鳥友帳號後即可投票", "");
+    v59SetPkStatus(statusId, v59PkVoter() ? "點選喜歡的圖片投下愛心" : "登入會員帳號後即可投票", "");
   }
 }
 
@@ -8037,7 +7305,7 @@ async function v59CastPkVote(bird, imageId) {
   const voter = v59PkVoter();
   if (!voter) {
     const ids = ["galleryBirdPkStatus","v59BirdPkModalStatus"];
-    ids.forEach(function(id){ v59SetPkStatus(id, "請先登入遊戲帳號或鳥友帳號", "error"); });
+    ids.forEach(function(id){ v59SetPkStatus(id, "請先登入會員帳號", "error"); });
     return;
   }
   if (!db) {
@@ -8049,43 +7317,7 @@ async function v59CastPkVote(bird, imageId) {
   if (state.voterImageId === imageId) return;
   v59VoteBusy = true;
   try {
-    const voteData = {
-        birdName:bird.name,
-        voterType:voter.type,
-        voterLabel:voter.label,
-        imageId:imageId,
-        updatedAt:firebase.firestore.FieldValue.serverTimestamp()
-    };
-    const votePath = new firebase.firestore.FieldPath("imageVotes", birdKey);
-    const playerRef = db.collection("players").doc(voter.playerDocId);
-    const totalsRef = db.collection("players").doc(v59PkTotalsDocId(birdKey));
-    const transactionState = await db.runTransaction(async function(tx){
-      const playerSnap = await tx.get(playerRef);
-      if (!playerSnap.exists) throw new Error("找不到目前登入帳號，請重新登入");
-      const totalsSnap = await tx.get(totalsRef);
-      const playerData = playerSnap.data() || {};
-      const oldVote = playerData.imageVotes && playerData.imageVotes[birdKey];
-      const oldImageId = oldVote && oldVote.imageId ? oldVote.imageId : "";
-      const totalsData = totalsSnap.exists ? (totalsSnap.data() || {}) : {};
-      const counts = (totalsData.counts && typeof totalsData.counts === "object")
-        ? Object.assign({}, totalsData.counts)
-        : {};
-      if (oldImageId && oldImageId !== imageId) {
-        counts[oldImageId] = Math.max(0, Number(counts[oldImageId] || 0) - 1);
-      }
-      if (oldImageId !== imageId) {
-        counts[imageId] = Number(counts[imageId] || 0) + 1;
-      }
-      tx.update(playerRef, votePath, voteData);
-      tx.set(totalsRef, {
-        systemDocument:true,
-        birdId:birdKey,
-        birdName:bird.name,
-        counts:counts,
-        updatedAt:firebase.firestore.FieldValue.serverTimestamp()
-      }, {merge:true});
-      return { counts:counts, oldImageId:oldImageId };
-    });
+    const transactionState=await Member.api('vote',{key:birdKey,image:imageId});
     state.counts = transactionState.counts;
     state.voterImageId = imageId;
     state.loaded = true;
@@ -8093,30 +7325,7 @@ async function v59CastPkVote(bird, imageId) {
     v59PkCache.set(birdKey, state);
     v59RefreshVisiblePk(bird, false);
   } catch (err) {
-    // 若舊規則尚未允許彙總文件，仍先把唯一選票存回本人帳號，避免投票完全失效。
-    try {
-      const fallbackVote = {
-        birdName:bird.name,
-        voterType:voter.type,
-        voterLabel:voter.label,
-        imageId:imageId,
-        updatedAt:firebase.firestore.FieldValue.serverTimestamp()
-      };
-      const fallbackPath = new firebase.firestore.FieldPath("imageVotes", birdKey);
-      await db.collection("players").doc(voter.playerDocId).update(fallbackPath, fallbackVote);
-      if (state.voterImageId && state.voterImageId !== imageId && state.counts[state.voterImageId]) {
-        state.counts[state.voterImageId] = Math.max(0, Number(state.counts[state.voterImageId]) - 1);
-      }
-      if (state.voterImageId !== imageId) state.counts[imageId] = Number(state.counts[imageId] || 0) + 1;
-      state.voterImageId = imageId;
-      state.loaded = true;
-      delete state.error;
-      v59PkCache.set(birdKey, state);
-      v59RefreshVisiblePk(bird, false);
-    } catch (fallbackErr) {
-      const msg = "投票失敗：" + String(fallbackErr.message || fallbackErr);
-      ["galleryBirdPkStatus","v59BirdPkModalStatus"].forEach(function(id){ v59SetPkStatus(id, msg, "error"); });
-    }
+    ["galleryBirdPkStatus","v59BirdPkModalStatus"].forEach(id=>v59SetPkStatus(id,"投票失敗，請確認登入狀態。","error"));
   } finally {
     v59VoteBusy = false;
   }
@@ -9508,6 +8717,7 @@ const birdTools=(()=>{
  ];
  const read=(b,k)=>{const v=k.split('.').reduce((o,p)=>o?.[p],b);return Array.isArray(v)?v.join('、'):String(v??'')};
  const clean=(k,v)=>{
+  if(k==='conditions.size'&&v.split('、').every(t=>['小型(<15cm)','中型(15-35cm)','大型(>35cm)'].includes(t)))return v;
   if(typeof v!=='string'||!v.trim()||/[<>"'&\x00-\x08]/.test(v)||v.length>(k==='story'?2000:300))throw Error('請確認長度並將特殊符號改用全形。');
   if(!k.startsWith('conditions.'))return v.trim();
   const a=[...new Set(v.split(/[、,，\n]/).map(x=>x.trim()).filter(Boolean))];
@@ -9652,5 +8862,6 @@ const birdTools=(()=>{
 })();
 
 </script>
+<script src="/members.js?v=7.7"></script>
 </body>
 </html>

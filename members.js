@@ -1,0 +1,176 @@
+'use strict';
+const Member=(()=>{
+ const $=id=>document.getElementById(id), dialog=$('memberDialog'),body=$('mBody'),status=t=>$('mStatus').textContent=t;
+ const keep='bird77remember',caseKey='bird77case',lastName='bird77name';
+ for(const k of ['birdGuideChallengeSessionV4','birdGuideRememberChallengeLogin','birdGuidePendingPlayerIdV4'])localStorage.removeItem(k);
+ let intent='center',session=null,busy=false;
+ const authReady=new Promise(resolve=>{if(!fbAuth)return resolve();const off=fbAuth.onAuthStateChanged(()=>{resolve();off()})});
+ const tip=e=>e.code?'無法完成，請檢查連線、信箱格式或稍後重試。':e.message;
+ const label=(tag,s,cls='')=>{let n=document.createElement(tag);n.textContent=s;n.className=cls;return n};
+ function button(box,s,fn,soft=true){
+  const n=label('button',s,soft?'soft':'');n.type='button';n.onclick=()=>run(fn);box.append(n);return n;
+ }
+ async function run(fn){
+  if(busy)return;busy=true;status('');
+  const submit=body.querySelector('button[type=submit]');if(submit)submit.disabled=true;
+  try{await fn()}catch(e){if(dialog.open)status(tip(e));else alert(tip(e))}
+  finally{if(submit)submit.disabled=false;busy=false}
+ }
+ async function api(op,data={},publicCall=false){
+  const headers={'Content-Type':'application/json'};
+  if(!publicCall){if(!fbAuth.currentUser)throw Error('請先登入');headers.Authorization='Bearer '+await fbAuth.currentUser.getIdToken()}
+  const r=await fetch('/api/member',{method:'POST',headers,body:JSON.stringify({op,...data}),cache:'no-store'});
+  const result=await r.json().catch(()=>({error:'會員服務尚未部署或連線失敗'}));
+  if(!r.ok||result.error)throw Error(result.error||'請稍後重試');
+  return result;
+ }
+ function page(title,html=''){
+  $('mTitle').textContent=title;body.innerHTML=html;status('');
+  if(!dialog.open)dialog.showModal();dialog.scrollTop=0;
+ }
+ function form(submit,fn){
+  const f=body.querySelector('form'),btn=label('button',submit);btn.type='submit';f.append(btn);
+  f.onsubmit=e=>{e.preventDefault();return run(fn)};
+ }
+ const row=box=>{const el=label('div','','btRow');box.append(el);return el};
+ const field=(id,title,type='text',auto='off',required=true)=>'<label>'+title+'<input id="'+id+'" type="'+type+'" maxlength="'+(type==='password'?96:type==='email'?254:24)+'" autocomplete="'+auto+'" '+(required?'required':'')+'></label>';
+ const pair=()=>field('mNew','新密碼（至少 8 字）','password','new-password')+field('mRepeat','再次輸入新密碼','password','new-password');
+ function newPassword(){const p=$('mNew').value;if(p.length<8||p!==$('mRepeat').value)throw Error('兩次密碼須一致且至少 8 字');return p}
+ const legacy='<details><summary>舊帳號或同名帳號</summary><label>原帳號來源<select id="mKind"><option value="auto">自動判別</option><option value="bird">原照片投稿</option><option value="game">原遊戲</option></select></label>'+field('mRename','同名時改用新登入名稱（選填）','text','off',false)+'</details>';
+ function forget(){
+  session=null;playerPortalSession=null;currentPlayerId=null;currentAnswered={};totalScore=0;
+  v59PkCache.clear();updateChallengeAccountBar();$('mAccount').textContent='會員登入／註冊';
+  $('playerUploadPanel').style.display='none';$('playerProfileFields').style.display='none';
+  $('birdfriendMyPhotos')?.replaceChildren();
+ }
+ async function restore(force=false){
+  await authReady;const u=fbAuth?.currentUser;
+  if(session&&u?.uid!==session.uid)forget();
+  if(!u||localStorage.getItem('bird77uid')!==u.uid&&session?.uid!==u.uid&&sessionStorage.getItem('bird77uid')!==u.uid)return null;
+  const m=await api('me');if(m.uid!==fbAuth.currentUser?.uid)throw Error('帳號已切換，請重試');
+  const fresh=session?.uid!==u.uid||force;
+  const snap=await db.collection('players').doc(m.doc).get({source:'server'}),d=snap.data();
+  if(!d||d.ownerUid!==u.uid||d.accountStatus!=='approved')throw Error('會員資料尚未就緒');
+  session=m;currentPlayerId=m.id;playerPortalSession={uid:u.uid,id:m.doc};
+  if(fresh){
+   currentAnswered=d.progress||{};
+   for(const [id,v] of Object.entries(d.birdsDone||{}))if(v){currentAnswered[id+'_done']=true;currentAnswered[id+'_captured']=true}
+   recalculateTotalScore();updateChallengeAccountBar();
+  }
+  $('mAccount').textContent=m.id+' · 會員中心';return d;
+ }
+ async function enter(where){
+  intent=where;
+  const d=await restore();
+  if(!d){if(where==='board')return boardStart();return login(false)}
+  if(where==='board')return chat({});
+  if(where==='center')return center();
+  dialog.close();
+  if(where==='game'){showChallengeMenu();return}
+  hideHomeWelcome();stopCaptureGame();window.__birdGuideGameLayerEntered=true;
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  $('view-player-portal').classList.add('active');
+  showPlayerProfile(session.doc,d,fbAuth.currentUser);
+ }
+ function login(reg){
+  page(reg?'建立鳥友帳號':'鳥友登入','<p>一次登入，遊戲、照片投稿與留言板都能使用。</p><form>'+field('mUser','會員帳號','text','username')+(reg?pair()+field('mMail','找回密碼用信箱（選填）','email','email',false)+'<p>註冊完成即可使用。點選信中連結後才會綁定信箱，也可使用留言板找回。</p>':field('mPass','密碼','password','current-password')+legacy+'<div id="mUpgrade"></div>')+'<label><input type="checkbox" id="mPeek">顯示密碼</label><label><input id="mRemember" type="checkbox">維持登入</label></form>');
+  $('mUser').value=reg?'':localStorage.getItem(lastName)||'';
+  $('mRemember').checked=localStorage.getItem(keep)!=='no';
+  $('mPeek').onchange=()=>body.querySelectorAll('#mNew,#mRepeat,#mPass').forEach(i=>i.type=$('mPeek').checked?'text':'password');
+  form(reg?'註冊並繼續':'登入',async()=>{
+   const id=$('mUser').value.trim(),remember=$('mRemember').checked,mail=$('mMail')?.value.trim();
+   const args=reg?{id,password:newPassword()}:{id,password:$('mPass').value,kind:$('mKind').value,newName:$('mRename').value.trim(),newPassword:$('mNew')?newPassword():undefined};
+   if(fbAuth.currentUser&&!session&&!confirm('將切換目前登入身分。確定切換？'))return;
+   status('處理中…');
+   const data=await api(reg?'register':'login',args,true);
+   if(data.upgrade){$('mUpgrade').innerHTML='<p>首次整合，請設定日後共用的密碼。</p>'+pair();$('mNew').focus();status('');return}
+   await fbAuth.setPersistence(remember?'local':'session');
+   const u=(await fbAuth.signInWithCustomToken(data.token)).user;
+   localStorage.removeItem('bird77uid');sessionStorage.removeItem('bird77uid');
+   (remember?localStorage:sessionStorage).setItem('bird77uid',u.uid);
+   localStorage.setItem(keep,remember?'yes':'no');if(remember)localStorage.setItem(lastName,args.newName||id);else localStorage.removeItem(lastName);
+   if(mail){try{await u.verifyBeforeUpdateEmail(mail);alert('已寄出綁定信，請到信箱確認。現在就能投稿。')}catch{alert('帳號已建立，綁定信未寄出。可稍後從會員中心重試。')}}
+   await enter(intent);
+  });
+  const nav=row(body);button(nav,reg?'已有帳號，登入':'立即註冊',()=>login(!reg));button(nav,'重拾密碼',recovery);
+ }
+ function center(){
+  page('會員中心');body.append(label('h3',session.id),label('p',session.email?'找回信箱　'+session.email:'尚未綁定找回信箱'));
+  const n=row(body);button(n,'遊戲開始',()=>enter('game'),false);button(n,'照片投稿',()=>enter('photo'),false);
+  button(n,'鳥友留言板',()=>chat({}));button(n,'重拾密碼',recovery);
+  button(n,'綁定信箱',()=>{page('綁定找回信箱','<form>'+field('mMail','電子信箱','email','email')+'</form>');form('寄出確認信',async()=>{await fbAuth.currentUser.verifyBeforeUpdateEmail($('mMail').value.trim());status('請至信箱點選確認連結。若已登入很久，請重新登入後再試。')})});
+  button(n,'合併舊遊戲成績',()=>{page('合併舊遊戲成績','<p>限尚未升級的舊遊戲帳號。保留目前帳號與照片，合併答題紀錄，同一鳥種只留目前會員的投票。合併後舊遊戲帳號停止使用。</p><form>'+field('mPass','目前會員密碼','password')+field('mGame','原遊戲 ID')+field('mOld','原遊戲密碼','password')+'</form>');
+   form('驗證兩組帳密並合併',async()=>{if(!confirm('確認將舊遊戲成績併入目前會員？'))return;await api('merge',{password:$('mPass').value,gameId:$('mGame').value.trim(),gamePassword:$('mOld').value});await restore(true);saveProgress();center();status('合併完成')})});
+  button(n,'登出',async()=>{await fbAuth.signOut();forget();dialog.close();location.reload()});
+ }
+ function boardStart(){
+  page('鳥友留言板','<p>這裡是你和管理員的私人對話。忘記密碼也可以提出協助請求。</p>');
+  const n=row(body);button(n,'登入並留言',()=>{intent='board';login(false)},false);button(n,'重拾密碼',recovery);
+  resume(n);
+ }
+ function resume(n){const secret=localStorage.getItem(caseKey);if(secret)button(n,'查看本機找回案件',()=>chat({secret}))}
+ function recovery(){
+  page('重拾密碼','<p>選擇找回方式。管理員不會索取舊密碼、驗證碼或新密碼。</p>');
+  const nav=row(body);
+  button(nav,'Email 通知',()=>{page('Email 通知','<form>'+field('mMail','已綁定的電子信箱','email','email')+'</form>');
+   form('寄出重設連結',async()=>{await emailReset($('mMail').value.trim());status('若信箱已綁定，請查看收件匣與垃圾郵件。')})},false);
+  resume(nav);
+  button(nav,'留言給管理員',()=>{
+   if(localStorage.getItem(caseKey)&&!confirm('新案件會取代本機舊案件的查看入口，確定繼續？'))return;
+   page('一對一找回協助','<p>請說明狀況，勿留下密碼或證件。案件保留 7 天，請用本機同一瀏覽器查看回覆，期間請勿清除網站資料。</p><form>'+field('mUser','原會員帳號')+legacy+'<label>給管理員的留言<textarea id="mNote" required maxlength="800"></textarea></label></form>');
+   $('mRename').parentElement.remove();
+   form('送出私人留言',async()=>{const {secret}=await api('recover',{id:$('mUser').value.trim(),kind:$('mKind').value,body:$('mNote').value},true);localStorage.setItem(caseKey,secret);await chat({secret})});
+  });
+ }
+ async function emailReset(email){
+  try{await fbAuth.sendPasswordResetEmail(email)}catch(e){if(!['auth/user-not-found','auth/invalid-email'].includes(e.code))throw e}
+ }
+ async function chat(args){
+  const guest=!!args.secret,staff=!!args.rid,request=(op,d={})=>api(op,{...args,...d},guest);
+  const x=await request('thread');
+  page(x.kind==='reset'?'重拾密碼 · 私人案件':'鳥友留言板 · 一對一','<h3 id="mWho"></h3><div id="mtalk"></div>');
+  $('mWho').textContent=x.id;
+  if(!x.messages.length)$('mtalk').append(label('p','請在下方留言，由你與接手的管理員私下聯繫。'));
+  for(const m of x.messages){
+   const mine=(m.role==='admin')===staff;
+   const a=label('section','',mine?'mine':'');a.append(label('small',(m.role==='admin'?'管理員':x.kind==='reset'?'申請人':'鳥友')+' · '+new Date(m.time).toLocaleString('zh-TW')),document.createTextNode(m.body));$('mtalk').append(a);
+  }
+  $('mtalk').scrollTop=$('mtalk').scrollHeight;
+  if(x.state==='open'){
+   body.insertAdjacentHTML('beforeend','<form><label>留言給'+(staff?'對方':'管理員')+'<textarea rows="2" required maxlength="800" id="mNote" placeholder="請勿傳送密碼或驗證碼"></textarea></label></form>');
+   form('送出留言',async()=>{await request('post',{body:$('mNote').value});await chat(args)});
+  }else if(x.state==='ready'&&x.expires>Date.now()){
+   body.append(label('p','已核對身分，可在 '+new Date(x.expires).toLocaleTimeString('zh-TW')+' 前重設一次。'));
+   if(guest){body.insertAdjacentHTML('beforeend','<form>'+pair()+'</form>');form('更新我的密碼',async()=>{await request('reset',{newPassword:newPassword()});localStorage.removeItem(caseKey);if(session){await fbAuth.signOut();forget()}intent='center';login(false);status('已更新，請用新密碼登入')})}
+  }else body.append(label('p',x.state==='used'?'已完成重設':'案件已結束或逾時，請重新提出。'));
+  const nav=row(body);button(nav,'更新對話',()=>chat(args));
+  if(!staff&&!guest)button(nav,'重拾密碼',recovery);
+  if(staff){
+   button(nav,'返回留言列表',inbox);
+   if(x.kind==='reset'&&['open','ready'].includes(x.state)){
+    body.append(label('p','請先回覆申請人。必須經原有可信聯絡方式獨立核對身分，不能只憑帳號或對話確認。'));
+    if(x.canApprove&&x.state==='open'&&x.messages.some(m=>m.role==='admin'))button(nav,'已核實，開放重設',async()=>{if(confirm('已透過原有可信管道確認本人？此裝置將可在 15 分鐘內重設密碼一次。')){await request('approve');await chat(args)}},false);
+    button(nav,'結案／撤銷',async()=>{if(confirm('確定結案？')){await request('close');await inbox()}});
+   }
+  }
+ }
+ async function inbox(){
+  if(!await requireAdminSession())return;
+  const {rows}=await api('inbox');page('鳥友留言板','<p>一般留言與重拾密碼分開處理，最近 150 筆依時間排序。開啟案件後由你專人接手。</p><div id="mInbox"></div>');
+  if(!rows.length)$('mInbox').textContent='還沒有留言';
+  for(const x of rows)button($('mInbox'),(x.unread?'待回覆 · ':'')+(x.kind==='reset'?'重拾密碼':'會員對話')+' · '+x.id+' · '+({closed:'結案',used:'完成',ready:'可重設',open:'對話中'}[x.state])+'\n'+new Date(x.last).toLocaleString('zh-TW'),()=>chat({rid:x.rid}),!x.unread);
+  button(row(body),'重新整理',inbox);
+ }
+ $('mClose').onclick=()=>{if(!busy)dialog.close()};
+ dialog.oncancel=e=>{if(busy)e.preventDefault()};
+ dialog.onclose=()=>{if(!dialog.open){body.replaceChildren();status('')}};
+ $('mBoard').onclick=()=>run(()=>enter('board'));$('mAccount').onclick=()=>run(()=>enter('center'));
+ $('mInboxBtn').onclick=()=>run(inbox);
+ $('mAdminLogout').onclick=async()=>{localStorage.removeItem(SETTINGS_REMEMBER_KEY);localStorage.removeItem(SETTINGS_EMAIL_KEY);settingsUnlocked=false;await fbAuth.signOut();location.reload()};
+ $('mAdminPeek').onclick=()=>{const p=$('settingsPasswordInput');p.type=p.type==='password'?'text':'password';$('mAdminPeek').textContent=p.type==='text'?'隱藏密碼':'顯示密碼'};
+ $('mAdminReset').onclick=()=>run(async()=>{const mail=$('settingsEmailInput').value.trim();if(!mail)return alert('請先填入管理員信箱');await emailReset(mail);alert('若信箱已註冊，請查收重設信。')});
+ $('switchChallengeAccountBtn').onclick=()=>run(()=>enter('center'));
+ fbAuth?.onAuthStateChanged(u=>{if(session&&u?.uid!==session.uid){forget();if(dialog.open)dialog.close()}if(currentAdminUser&&u?.uid!==currentAdminUser.uid&&settingsUnlocked){settingsUnlocked=false;currentAdminUser=null;location.reload()}});
+ window.birdReady.then(()=>restore()).catch(()=>{if(!session)$('mAccount').textContent='會員登入／註冊'});
+ return {api,open:where=>run(()=>enter(where)),contact:doc=>run(async()=>{if(await requireAdminSession())await chat(await api('contact',{doc}))})};
+})();
