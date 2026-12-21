@@ -53,6 +53,37 @@ async function build(){
  inject('setTimeout(renderQuiz, 700);','birdNext=setTimeout(renderQuiz, 700);');
  inject('setTimeout(renderRqQuestion, 700);','rqNext=setTimeout(renderRqQuestion, 700);');
  inject('function stopRqTimer() {','function stopRqTimer() {\n  clearTimeout(rqNext);');
+ if(active){
+  inject('/members.js?v=7.7','/members.js?v=8.0-photo2');
+  inject("document.getElementById('playerPortalBtn').onclick=()=>{gallerySubmissionTarget=null;Member.open('photo')};",'');
+  inject('每張投稿須經管理員確認才會公開','每張投稿須經編審或管理員確認才會公開');
+  inject('<h2 class="portal-title">照片投稿</h2>',`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><h2 class="portal-title">照片投稿</h2><button type="button" class="v65-gallery-mode-btn" id="photoMember">會員中心</button><button type="button" class="v65-gallery-mode-btn" id="photoHome">回首頁</button></div>`);
+  inject("document.getElementById('playerPortalBackBtn').onclick=backPlayerPortalOneLayer;",`document.getElementById('playerPortalBackBtn').onclick=backPlayerPortalOneLayer;
+  document.getElementById('photoHome').onclick=backPlayerPortalOneLayer;
+  document.getElementById('photoMember').onclick=()=>Member.open('center');`);
+  inject('setTimeout(() => document.getElementById("playerUploadPanel")?.scrollIntoView({behavior:"smooth", block:"start"}), 50);','syncBirdfriendCategoryUI();');
+  inject('遊戲解說<small>認識鳥類與生態','快速瀏覽<small>搜尋鳥名或編號');
+  inject(' const mode=btn.dataset.mode;primeEmbeddedMusic();',` const mode=btn.dataset.mode;
+ if(mode==='explain'){
+  hideHomeWelcome();window.__birdGuideGameLayerEntered=true;
+  v65GalleryMode='quick';
+  document.getElementById('galleryQuickSearch').value='';
+  showGallery(true);
+  document.getElementById('galleryListPanel').scrollIntoView({block:'start'});
+  window.birdReady.then(()=>{
+   if(fromHomeGallery&&document.getElementById('view-gallery').classList.contains('active'))setV66GalleryCategory(v66GalleryCategory,false);
+  });
+  return;
+ }
+ primeEmbeddedMusic();`);
+  inject('function showGallery() {',`let fromHomeGallery=false;
+function showGallery(home=false) {
+  fromHomeGallery=home;
+  document.getElementById("galleryBackBtn").textContent=home?"← 返回首頁":"← 返回選單";`);
+  inject('document.getElementById("galleryBackBtn").onclick = () => showChallengeMenu();','document.getElementById("galleryBackBtn").onclick = () => fromHomeGallery ? backToHome() : showChallengeMenu();');
+  inject('      } else showChallengeMenu();\n      return;\n    }\n    if (active.id === "view-challenge-menu")','      } else document.getElementById("galleryBackBtn").click();\n      return;\n    }\n    if (active.id === "view-challenge-menu")');
+  inject('button.onclick = () => showGalleryDetail(bird.id);','button.onclick = () => {window.__galleryReturnScrollY=window.scrollY;showGalleryDetail(bird.id)};');
+ }
  for(const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);
  if(active){
   new vm.Script(fs.readFileSync('editor.js','utf8'));
