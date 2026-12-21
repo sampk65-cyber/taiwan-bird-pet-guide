@@ -66,7 +66,7 @@
  manage.onclick=()=>run(async()=>{if(await requireAdminSession()){open(true);await accounts()}});
  async function start(d){
   if(d.login)return login();name=d.name;
-  if(d.must)return profile(true);await queue('photo')
+  if(d.must)return profile(true,d.canSkip);await queue('photo')
  }
  function login(){
   screen('編審登入');add(body,'p','使用管理員建立的編審帳號。此處僅處理投稿與內容建議。');
@@ -77,9 +77,15 @@
   async function startLogin(id,password,keep){await start(await api('login',{id,password,keep}))}
   button(body,'登入編審工作台',go);pw.onkeydown=e=>{if(e.key==='Enter')run(go)};id.focus()
  }
- function profile(must=false){
+ function profile(must=false,canSkip=false){
   screen('個人設定',must?'':'profile');add(body,'h3',name);
-  if(must)note('首次登入或密碼重設後，請先更改密碼。');
+  if(must&&canSkip){
+   note('首次登入可沿用初始密碼。日後可到「個人設定」更改。');
+   button(body,'暫時略過，進入編審',async()=>{
+    await api('skipInitial');await queue('photo')
+   });
+   add(body,'h3','或現在更改密碼');
+  }else if(must)note('管理員重設密碼後，請先更換密碼。');
   const old=field(body,'目前密碼','password'),p=field(body,'新密碼（至少 10 字）','password'),c=field(body,'確認新密碼','password');
   old.autocomplete='current-password';
   button(body,'更新密碼',async()=>{
@@ -170,7 +176,7 @@
   if(!d.rows.length)add(body,'p','尚未建立編審帳號。');
   for(const a of d.rows){
    const box=add(body,'article');add(box,'h3',a.name+' · '+a.id);
-   add(box,'p',!a.active?'已停用':a.must?'待更改初始密碼':'使用中');
+   add(box,'p',!a.active?'已停用':a.must?(a.passwordReason==='reset'?'待更換重設密碼':'待完成首次登入'):a.passwordReason==='deferred'?'使用中 · 沿用初始密碼':'使用中');
    const row=line(box);button(row,'重設密碼',()=>accountForm(a),'light');
    button(row,a.active?'停用':'恢復',async()=>{
     if(!confirm('確定'+(a.active?'停用':'恢復')+' '+a.name+'？舊登入將失效。'))return;
@@ -184,7 +190,7 @@
   const nick=a?null:field(body,'編審姓名或暱稱','text','',40);
   if(a)add(body,'h3',a.name+' · '+a.id);
   const pw=field(body,'初始密碼（至少 10 字）','password'),repeat=field(body,'確認初始密碼','password');
-  note('請私下交付初始密碼。首次登入必須更改，重設後原登入立即失效。');
+  note(a?'重設後原登入立即失效，下次登入須更換密碼。':'請私下交付初始密碼。首次登入可選擇稍後更改。');
   button(body,a?'確認重設':'建立帳號',async()=>{
    if(!pw.value||pw.value!==repeat.value)throw Error('兩次密碼需一致');
    if(a&&!confirm('確定重設 '+a.id+' 的密碼？'))return;

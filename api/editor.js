@@ -30,6 +30,15 @@ module.exports=async(req,res)=>{
   const user=id=>ref('editorAccounts',id);
   const account=x=>{const id=plain(x,100).trim().toLowerCase();check(/^[a-z0-9][a-z0-9._-]{2,31}$/.test(id),'帳號限 3 至 32 個英數字，可含 . _ -');return id};
   if(op==='logout'){if(key)await sr.delete();setCookie('',0);return send({ok:true})}
+  // V8.0 accounts created before the password reason was recorded.
+  async function canSkip(a,id){
+   if(a.must!==true)return false;
+   if(a.passwordReason!==undefined)return a.passwordReason==='initial';
+   const log=await db.collection('editorAdminLog').where('id','==',id).get();
+   const actions=log.docs.map(d=>d.data()).filter(x=>x.id===id);
+   return actions.some(x=>x.act==='create')&&!actions.some(x=>x.act==='reset')
+  }
+  const info=async(a,id)=>({name:a.name,must:a.must,canSkip:await canSkip(a,id)});
   if(op==='login'){
    const id=account(b.id);
    const ip=req.headers['x-vercel-forwarded-for']||req.socket.remoteAddress||'unknown';
@@ -49,7 +58,7 @@ module.exports=async(req,res)=>{
    await ref('editorSessions',hash(k)).create({id,epoch:a.epoch,until:Date.now()+ttl*1000});
    if(key)await sr.delete();
    setCookie(k,b.keep?ttl:null);
-   return send({name:a.name,must:a.must})
+   return send(await info(a,id))
   }
   const manager=['accounts','manage','adminHistory','finalOpen','finalSave'].includes(op);
   if(manager){
@@ -78,7 +87,7 @@ module.exports=async(req,res)=>{
    }
    if(op==='accounts'){
     const rows=(await db.collection('editorAccounts').get()).docs.map(s=>{
-     const {name,active,must}=s.data();return {id:s.id,name,active,must}
+     const {name,active,must,passwordReason}=s.data();return {id:s.id,name,active,must,passwordReason}
     });return send({rows})
    }
    if(op==='manage'){
@@ -89,8 +98,8 @@ module.exports=async(req,res)=>{
      const [a,m]=await t.getAll(r,ar);check(m.data()?.active===true);
      check(act==='create'?!a.exists:a.exists,'帳號已存在或找不到指定帳號');
      const name=act==='create'?plain(b.name,40).trim():a.data().name;check(name,'請輸入編審姓名');
-     if(act==='create')t.create(r,{...cred,name,active:true,must:true});
-     else if(act==='reset')t.update(r,{...cred,must:true});
+     if(act==='create')t.create(r,{...cred,name,active:true,must:true,passwordReason:'initial'});
+     else if(act==='reset')t.update(r,{...cred,must:true,passwordReason:'reset'});
      else t.update(r,{active:act==='enable',epoch:rand()});
      t.set(ref('editorAdminLog'),{at:time(),actor:token.uid,act,id})
     });return send({ok:true})
@@ -108,11 +117,21 @@ module.exports=async(req,res)=>{
    const a=ur&&(await ur.get()).data();
    if(!valid(a,s)){setCookie('',0);return res.status(401).json({error:'請重新登入'})}
    actor={uid:'editor:'+s.id,name:a.name};
-   if(op==='me')return send({name:a.name,must:a.must});
+   if(op==='me')return send(await info(a,s.id));
+   if(op==='skipInitial'){
+    check(await canSkip(a,s.id),'此帳號需要更換密碼');
+    await db.runTransaction(async t=>{
+     const live=await guard(t);
+     check(live.epoch===a.epoch&&live.must===true&&live.passwordReason===a.passwordReason,'登入狀態已變更，請重新開啟編審');
+     t.update(ur,{must:false,passwordReason:'deferred'});
+     t.set(ref('editorAdminLog'),{at:time(),actor:actor.uid,act:'skipInitial',id:s.id})
+    });
+    return send({ok:true})
+   }
    if(op==='password'){
     check(typeof b.old==='string'&&b.old.length<=96&&b.old!==b.password&&await derive(b.old,a.salt)===a.digest,'請確認原密碼，新密碼需不同');
     const cred=await password(b.password);
-    await db.runTransaction(async t=>{await guard(t);t.update(ur,{...cred,must:false});t.delete(sr)});
+    await db.runTransaction(async t=>{await guard(t);t.update(ur,{...cred,must:false,passwordReason:'personal'});t.delete(sr)});
     setCookie('',0);return send({ok:true})
    }
    check(!a.must,'請先更換初始密碼');
