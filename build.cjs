@@ -54,7 +54,7 @@ async function build(){
  inject('setTimeout(renderRqQuestion, 700);','rqNext=setTimeout(renderRqQuestion, 700);');
  inject('function stopRqTimer() {','function stopRqTimer() {\n  clearTimeout(rqNext);');
  if(active){
-  inject('/members.js?v=7.7','/members.js?v=8.0-photo2');
+  inject('/members.js?v=7.7','/members.js?v=8.0-count1');
   inject("document.getElementById('playerPortalBtn').onclick=()=>{gallerySubmissionTarget=null;Member.open('photo')};",'');
   inject('每張投稿須經管理員確認才會公開','每張投稿須經編審或管理員確認才會公開');
   inject('<h2 class="portal-title">照片投稿</h2>',`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><h2 class="portal-title">照片投稿</h2><button type="button" class="v65-gallery-mode-btn" id="photoMember">會員中心</button><button type="button" class="v65-gallery-mode-btn" id="photoHome">回首頁</button></div>`);
@@ -84,19 +84,45 @@ function showGallery(home=false) {
   inject('      } else showChallengeMenu();\n      return;\n    }\n    if (active.id === "view-challenge-menu")','      } else document.getElementById("galleryBackBtn").click();\n      return;\n    }\n    if (active.id === "view-challenge-menu")');
   inject('button.onclick = () => showGalleryDetail(bird.id);','button.onclick = () => {window.__galleryReturnScrollY=window.scrollY;showGalleryDetail(bird.id)};');
  }
+ if(active){
+  inject('    currentAdminUser = credential.user;', "    currentAdminUser = credential.user; window.countBirdVisit?.('login');");
+  inject('<script src="/members.js',`<script>
+  (()=>{
+    const counter=document.getElementById('birdVisits');
+    let shown=-1;
+    window.countBirdVisit=async event=>{
+      try{
+        const response=await fetch('/api/traffic',{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({event}),cache:'no-store',credentials:'omit',keepalive:true});
+        if(!response.ok)return;
+        const {total}=await response.json();
+        if(!Number.isSafeInteger(total)||total<=shown)return;
+        shown=total;
+        counter.textContent=String(total).padStart(5,'0');
+        counter.setAttribute('aria-label','累計瀏覽與登入 '+total+' 次');
+      }catch{}
+    };
+    const view=()=>window.countBirdVisit('view');
+    if(document.prerendering)document.addEventListener('prerenderingchange',view,{once:true});
+    else view();
+  })();
+  </script><script src="/members.js`);
+ }
  for(const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);
  if(active){
   new vm.Script(fs.readFileSync('editor.js','utf8'));
   if(!html.includes('id="homeWelcomeStage"')||!html.includes('id="mAdminLogout"'))throw Error('Missing editorial anchors');
   html=html.replaceAll('V7.7','V8.0').replace('</head>','<link rel="stylesheet" href="/editor.css?v=8.0"></head>')
-   .replace('</body>','<script src="/editor.js?v=8.0"></script></body>');
+   .replace('</body>','<script src="/editor.js?v=8.0-count1"></script></body>');
  }
- const mark = `<div class="birdbook"><svg aria-hidden="true" viewBox="0 0 48 36" width="39" height="31"><path fill="currentColor" d="M1 2Q17 4 26 16Q28 8 45 3Q34 11 32 17Q36 15 39 18L47 19L39 21Q33 32 19 29L5 35L14 26L3 27L20 21Q17 13 1 2Z"/><path fill="#dfaa43" d="M7 5Q21 10 25 21Q17 17 7 5Z"/></svg><strong>飛鳥<i>Book</i></strong><span>（非鳥不可）</span></div>`;
+ const mark = `<span id="birdVisits" title="累計瀏覽與登入"></span><div class="birdbook"><svg aria-hidden="true" viewBox="0 0 48 36" width="39" height="31"><path fill="currentColor" d="M1 2Q17 4 26 16Q28 8 45 3Q34 11 32 17Q36 15 39 18L47 19L39 21Q33 32 19 29L5 35L14 26L3 27L20 21Q17 13 1 2Z"/><path fill="#dfaa43" d="M7 5Q21 10 25 21Q17 17 7 5Z"/></svg><strong>飛鳥<i>Book</i></strong><span>（非鳥不可）</span></div>`;
  const brandStyle=`<style>
  #homeHero:not(.settings-mode){display:grid;grid-template-columns:minmax(0,1fr);min-height:0;background:#fffdf5}
  #homeHero:not(.settings-mode) .home-hero-content{display:contents}
  #homeHero:not(.settings-mode) .home-hero-overlay{display:none}
  #homeHero:not(.settings-mode) .home-hero-bg{position:static;grid-area:2/1;width:100%;height:auto;aspect-ratio:1100/619;object-fit:contain;transform:none}
+ #birdVisits{display:none}
+ #homeHero:not(.settings-mode) #birdVisits:not(:empty){display:block;grid-area:2/1;z-index:1;place-self:end start;margin:0 0 2.6% 16%;transform:rotate(10deg);color:rgba(255,242,204,.76);text-shadow:0 1px 2px #36220e99;font:600 clamp(10px,2.8vw,12px)/1 ui-monospace,monospace;letter-spacing:.09em;pointer-events:none}
  .birdbook{grid-area:1/1;display:flex;align-items:center;justify-content:center;color:#12493e;gap:4px;padding:9px 0;line-height:1.15}
  .birdbook svg{width:clamp(29px,9vw,40px);height:auto}
  .birdbook strong{font:900 clamp(21px,6.6vw,31px)/1.18 "Noto Serif TC","Songti TC",serif}
@@ -119,7 +145,20 @@ function showGallery(home=false) {
  if(!html.includes('App designed by Sam pksun 2026.')||!html.includes('攝影者版權所有'))throw Error('Missing notice');
  fs.mkdirSync('dist',{recursive:true});
  fs.writeFileSync('dist/index.html',html);
- if(active)for(const file of ['members.js','editor.js','editor.css'])fs.copyFileSync(file,'dist/'+file);
+ if(active){
+  fs.copyFileSync('editor.css','dist/editor.css');
+  const trackLogin=(file,anchor,code)=>{
+   const src=fs.readFileSync(file,'utf8');
+   if(src.split(anchor).length!==2)throw Error('Check login hook '+file);
+   const result=src.replace(anchor,()=>code);
+   new vm.Script(result);
+   fs.writeFileSync('dist/'+file,result);
+  };
+  const memberLogin='const u=(await fbAuth.signInWithCustomToken(data.token)).user;';
+  trackLogin('members.js',memberLogin,memberLogin+"window.countBirdVisit?.('login');");
+  trackLogin('editor.js',"await start(await api('login',{id,password,keep}))",
+   "const result=await api('login',{id,password,keep});window.countBirdVisit?.('login');await start(result)");
+ }
  for(const file of ['robots.txt','sitemap.xml','favicon.ico','manifest.json','manifest.webmanifest','assets','images','icons','public','sw.js','service-worker.js'])if(fs.existsSync(file))fs.cpSync(file,'dist/'+file,{recursive:true});
  for(const file of fs.readdirSync('.'))if(/^(google[\w-]+\.html|[\w.-]+\.(png|webp|jpe?g|svg|ico|mp3))$/i.test(file))fs.copyFileSync(file,'dist/'+file);
  fs.writeFileSync('dist/release.json',JSON.stringify({version:active?'8.0':'7.7',membership:active?'unified':'legacy',commit:process.env.VERCEL_GIT_COMMIT_SHA?.slice(0,8)}));
