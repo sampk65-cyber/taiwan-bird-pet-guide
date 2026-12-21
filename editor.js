@@ -13,6 +13,7 @@
  const line=(p=body)=>add(p,'div','','line'),note=(t,p=body)=>add(p,'p',t,'info');
  const labels={name:'名稱',story:'解說內容','petData.breed':'品種','petData.sex':'性別','petData.age':'年齡','petData.diet':'食性','petData.talent':'特殊才華'};
  for(const c of CONDITIONS)labels['conditions.'+c.key]=c.label;
+ let submitting=false;
  let adminMode=false,name='',busy=false,dirty=false,refresh=false;
  const canLeave=()=>!dirty||confirm('修改尚未儲存，確定離開？');
  async function run(fn){
@@ -62,27 +63,37 @@
    if(settingsUnlocked){renderAdminList();loadSubmissionModeration()}
   }).catch(()=>{})}
  };
- gate.onclick=()=>run(async()=>{open(false);await start(await api('me'))});
+ async function submitPhoto(){
+  const link=await api('photoToken');
+  await Member.openEditorPhoto(link);submitting=false;dialog.close()
+ }
+ globalThis.editorSubmit=()=>run(async()=>{submitting=true;open(false);await start(await api('me'))});
+ document.getElementById('photoEditor')?.addEventListener('click',()=>{if(canSwitch())globalThis.editorSubmit()});
+ function canSwitch(){
+  if(document.getElementById('birdfriendPhotoUploadBtn')?.disabled)return false;
+  return !document.getElementById('birdfriendPhotoFile')?.files?.length||confirm('切換編審投稿將清除正在填寫的資料，確定切換？')
+ }
+ gate.onclick=()=>run(async()=>{submitting=false;open(false);await start(await api('me'))});
  manage.onclick=()=>run(async()=>{if(await requireAdminSession()){open(true);await accounts()}});
  async function start(d){
   if(d.login)return login();name=d.name;
-  if(d.must)return profile(true,d.canSkip);await queue('photo')
+  if(d.must)return profile(true,d.canSkip);if(submitting)return submitPhoto();await queue('photo')
  }
  function login(){
-  screen('編審登入');add(body,'p','使用管理員建立的編審帳號。此處僅處理投稿與內容建議。');
+  screen(submitting?'編審登入 · 照片投稿':'編審登入');add(body,'p','使用管理員建立的編審帳號，無須另行註冊。');
   const id=field(body,'編審帳號','text','',32),pw=field(body,'密碼','password');
   id.autocomplete='username';pw.autocomplete='current-password';
   const keep=tick(body,'維持登入 7 天（限私人裝置）');
   const go=()=>startLogin(id.value,pw.value,keep.checked);
   async function startLogin(id,password,keep){await start(await api('login',{id,password,keep}))}
-  button(body,'登入編審工作台',go);pw.onkeydown=e=>{if(e.key==='Enter')run(go)};id.focus()
+  button(body,submitting?'登入並投稿':'登入編審工作台',go);pw.onkeydown=e=>{if(e.key==='Enter')run(go)};id.focus()
  }
  function profile(must=false,canSkip=false){
   screen('個人設定',must?'':'profile');add(body,'h3',name);
   if(must&&canSkip){
    note('首次登入可沿用初始密碼。日後可到「個人設定」更改。');
-   button(body,'暫時略過，進入編審',async()=>{
-    await api('skipInitial');await queue('photo')
+   button(body,submitting?'暫時略過，進入投稿':'暫時略過，進入編審',async()=>{
+    await api('skipInitial');if(submitting)return submitPhoto();await queue('photo')
    });
    add(body,'h3','或現在更改密碼');
   }else if(must)note('管理員重設密碼後，請先更換密碼。');
@@ -102,10 +113,12 @@
   const fix=kind==='fix',title=fix?'修改建議':'待審投稿';
   screen(title,kind);const d=await api('queue',{kind,cursor});
   add(body,'p',name+' ・ '+(d.rows.length?'本頁 '+d.rows.length+' 件':'目前沒有待處理案件'));
+  if(!fix)button(body,'我要投稿',submitPhoto,'light');
   for(const r of d.rows){
    const a=add(body,'article');
    add(a,'h3',(fix?labels[r.field]||'修正':r.pet?'寵鳥':'野鳥')+' ｜ '+(r.title||'未命名').slice(0,55));
    add(a,'p',[r.author||'未署名',when(r.at)].filter(Boolean).join(' · '));
+   if(r.own){add(a,'p','本人投稿，待其他編審或管理員審核');continue}
    button(a,'開啟審查',async()=>detail(await api('detail',{id:r.id,kind})))
   }
   pages(cursor,d,cur=>queue(kind,cur))

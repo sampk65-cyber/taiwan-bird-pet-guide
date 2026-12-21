@@ -205,9 +205,9 @@ const Member=(()=>{
   setInterval(poll,25000);
   window.birdReady.then(()=>poll());
  }
- async function api(op,data={},publicCall=false){
+ async function api(op,data={},publicCall=false,auth=fbAuth){
   const headers={'Content-Type':'application/json'};
-  if(!publicCall){if(!fbAuth.currentUser)throw Error('請先登入');headers.Authorization='Bearer '+await fbAuth.currentUser.getIdToken()}
+  if(!publicCall){if(!auth.currentUser)throw Error('請先登入');headers.Authorization='Bearer '+await auth.currentUser.getIdToken()}
   const r=await fetch('/api/member',{method:'POST',headers,body:JSON.stringify({op,...data}),cache:'no-store'});
   const result=await r.json().catch(()=>({error:'會員服務尚未部署或連線失敗'}));
   if(!r.ok||result.error)throw Error(result.error||'請稍後重試');
@@ -252,6 +252,46 @@ const Member=(()=>{
   }
   homeMember(m.id);updateDays();paint();if(fresh)poll();return d;
  }
+ let editorPhoto=null;
+ function photoContext(){return editorPhoto||{db,fbAuth,fbStorageRef,playerPortalSession}}
+ function exitEditorPhoto(){
+  const old=editorPhoto;if(!old)return;
+  editorPhoto=null;
+  old.fbAuth.signOut().catch(()=>{}).finally(()=>old.app.delete().catch(()=>{}));
+  resetBirdfriendUploadForm();
+  $('birdfriendMyPhotos').replaceChildren();
+  $('playerUploadPanel').style.display='none';
+  $('photoMember').hidden=false;
+  $('photoEditor').hidden=false;
+  setBirdfriendAuthState(false);
+ }
+ async function openEditorPhoto(link){
+  const app=firebase.initializeApp(FIREBASE_CONFIG,'submission-'+Date.now());
+  try{
+   const auth=app.auth();
+   await auth.setPersistence('none');
+   const {user}=await auth.signInWithCustomToken(link.token);
+   if(user.uid!==link.uid)throw Error('請重新登入編審');
+   const store=app.firestore(),storage=app.storage().ref();
+   const p=(await store.collection('players').doc(link.doc).get({source:'server'})).data();
+   if(p?.ownerUid!==user.uid||p.accountStatus!=='approved')throw Error('無法開啟編審投稿');
+   exitEditorPhoto();
+   editorPhoto={app,db:store,fbAuth:auth,fbStorageRef:storage,playerPortalSession:{uid:user.uid,id:link.doc}};
+   hideHomeWelcome();stopCaptureGame();stopRqTimer();setChallengeInteractionLock(false);window.__birdGuideGameLayerEntered=true;
+   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+   $('view-player-portal').classList.add('active');
+   resetBirdfriendUploadForm();
+   $('playerUploadPanel').style.display='block';
+   $('playerProfileFields').style.display=$('playerPortalSubmit').style.display='none';
+   $('photoMember').hidden=$('photoEditor').hidden=true;
+   setBirdfriendAuthState(true);
+   $('birdfriendAuthStatusBadge').textContent='編審投稿 · '+link.name;
+   setPlayerPortalStatus('照片將以「'+link.name+'」署名，由其他編審或管理員審核。','ok');
+   $('birdfriendMyPhotos').replaceChildren();
+   if(gallerySubmissionTarget)applyGallerySubmissionTarget();else syncBirdfriendCategoryUI();
+   loadBirdfriendMyPhotos();$('view-player-portal').scrollIntoView({block:'start'});
+  }catch(e){if(editorPhoto?.app===app)exitEditorPhoto();else await app.delete().catch(()=>{});throw e}
+ }
  function photoEntry(){
   gallerySubmissionTarget=null;
   return enter('photo');
@@ -280,12 +320,17 @@ const Member=(()=>{
   hideHomeWelcome();stopCaptureGame();stopRqTimer();setChallengeInteractionLock(false);window.__birdGuideGameLayerEntered=true;
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
   $('view-player-portal').classList.add('active');
-  showPlayerProfile(session.doc,d,fbAuth.currentUser);
+  exitEditorPhoto();showPlayerProfile(session.doc,d,fbAuth.currentUser);
   $('birdfriendAuthStatusBadge').textContent='已登入 · '+session.id;
   $('view-player-portal').scrollIntoView({block:'start'});
  }
  function login(reg){
   page(reg?'建立鳥友帳號':intent==='photo'?'照片投稿 · 會員登入':'鳥友登入',(intent==='photo'?'<p>登入或完成註冊後，將直接開啟照片投稿。</p>':'')+'<p>一次登入，遊戲、照片投稿與留言板都能使用。</p><form>'+field('mUser','會員帳號','text','username')+(reg?pair()+field('mMail','找回密碼用信箱（選填）','email','email',false)+'<p>註冊完成即可使用。點選信中連結後才會綁定信箱，也可使用留言板找回。</p>':field('mPass','密碼','password','current-password')+legacy+'<div id="mUpgrade"></div>')+'<label><input type="checkbox" id="mPeek">顯示密碼</label><label><input id="mRemember" type="checkbox">維持登入</label></form>');
+  if(!reg&&intent==='photo'){
+   const ed=button(body,'用編審帳號投稿',()=>{dialog.close();window.editorSubmit()});
+   ed.id='editorPhotoLogin';
+   if(body.querySelector('form')?.before)body.querySelector('form').before(ed);
+  }
   $('mUser').value=reg?'':localStorage.getItem(lastName)||'';
   $('mRemember').checked=localStorage.getItem(keep)!=='no';
   $('mPeek').onchange=()=>body.querySelectorAll('#mNew,#mRepeat,#mPass').forEach(i=>i.type=$('mPeek').checked?'text':'password');
@@ -395,5 +440,5 @@ const Member=(()=>{
  $('switchChallengeAccountBtn').onclick=()=>run(()=>enter('center'));
  fbAuth?.onAuthStateChanged(u=>{if(session&&u?.uid!==session.uid){forget();if(dialog.open)dialog.close()}if(currentAdminUser&&u?.uid!==currentAdminUser.uid&&settingsUnlocked){settingsUnlocked=false;currentAdminUser=null;location.reload()}});
  window.birdReady.then(()=>restore()).catch(()=>{if(!session)homeMember()});
- return {api,open:where=>run(()=>enter(where)),contact:doc=>run(async()=>{if(await requireAdminSession())await chat(await api('contact',{doc}))})};
+ return {api,photoContext,openEditorPhoto,exitEditorPhoto,open:where=>run(()=>enter(where)),contact:doc=>run(async()=>{if(await requireAdminSession())await chat(await api('contact',{doc}))})};
 })();

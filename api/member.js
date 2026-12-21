@@ -117,6 +117,15 @@ module.exports=async(req,res)=>{
    }else await member(a.uid);
    return send({token:await auth.createCustomToken(a.uid)});
   }
+  async function checkEditor(t,m){
+   if(!m.editorId)return;
+   const cookie=(req.headers.cookie||'').match(/(?:^|; *)__Host-birdeditor=([a-f0-9]{64})(?:;|$)/)?.[1];
+   const err='編審登入已失效，請重新登入投稿';
+   requireOK(cookie&&op==='photo'&&req.headers.origin==='https://'+req.headers.host,err);
+   const [s,a]=await t.getAll(ref('editorSessions',hash(cookie)),ref('editorAccounts',m.editorId));
+   const x=s.data(),y=a.data();
+   requireOK(x&&y&&x.id===m.editorId&&x.epoch===y.epoch&&x.until>Date.now()&&y.active===true&&!y.must&&y.photoUid===uid&&m.uid===uid,err)
+  }
   const guest=!!b.secret;
   let uid,manager=false,me;
   if(!guest){
@@ -124,6 +133,7 @@ module.exports=async(req,res)=>{
    uid=token.uid;const u=await auth.getUser(uid);
    manager=await isAdmin(u);
    if(!manager)me=await member(uid);
+   if(me?.editorId)requireOK(op==='photo','請使用編審投稿入口');
    if(op==='me'){requireOK(me);return send({...me,email:hiddenEmail(u)?'':u.email||'',verified:u.emailVerified})}
    if(op==='inbox'||(manager&&op==='unread')){
     requireOK(manager);
@@ -182,6 +192,7 @@ module.exports=async(req,res)=>{
     const speciesKey=(wild?'wild:':'pet:')+(wild?p.targetBirdId||p.wildName:p.petData.breed).trim().toLocaleLowerCase('zh-Hant').replace(/\s+/g,' ').slice(0,80);
     const photo=ref('birdfriendPhotos',b.photoId),r=player(me.doc);
     await db.runTransaction(async t=>{
+     await checkEditor(t,me);
      const [u,prev]=await t.getAll(r,photo),m=u.data(),old=prev.data();
      requireOK(healthy(m)&&m.ownerUid===uid&&(!prev.exists||old.ownerUid===uid&&old.category===p.category));
      const q=m.dailyPhotoUploadQuota?.dateKey===dateKey?m.dailyPhotoUploadQuota:{dateKey,species:{},reservations:{}};
@@ -196,7 +207,7 @@ module.exports=async(req,res)=>{
       requireOK(parsed.origin==='https://firebasestorage.googleapis.com'&&decodeURIComponent(parsed.pathname)==='/v0/b/lanyhbirds.firebasestorage.app/o/'+d[path]);
       p[path]=d[path];p[url]=d[url];
      }
-     const by=safe(m.displayName||me.id,80);
+     const by=safe(me.editorId?me.id:m.displayName||me.id,80);
      t.update(r,{dailyPhotoUploadQuota:q});
      t.set(photo,{...p,ownerUid:uid,playerId:me.doc,photographer:by,displayName:by,speciesQuotaKey:speciesKey,submissionDateKey:dateKey,status:'pending',pkPublished:false,updatedAt:F.serverTimestamp(),...(old?{reviewedAt:F.delete(),reviewedBy:F.delete(),rejectedAt:F.delete()}:{createdAt:F.serverTimestamp()})},{merge:true});
     });

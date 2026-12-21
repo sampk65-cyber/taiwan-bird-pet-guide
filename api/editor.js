@@ -97,7 +97,12 @@ module.exports=async(req,res)=>{
     await db.runTransaction(async t=>{
      const [a,m]=await t.getAll(r,ar);check(m.data()?.active===true);
      check(act==='create'?!a.exists:a.exists,'帳號已存在或找不到指定帳號');
-     const name=act==='create'?plain(b.name,40).trim():a.data().name;check(name,'請輸入編審姓名');
+     if(a.data()?.photoUid&&['reset','disable'].includes(act)){
+     const link=ref('players','__editor_'+a.data().photoUid);
+     const p=(await t.get(link)).data();
+     if(p?.ownerUid===a.data().photoUid&&p.accountStatus==='approved')t.update(link,{accountStatus:'editorPaused'});
+    }
+    const name=act==='create'?plain(b.name,40).trim():a.data().name;check(name,'請輸入編審姓名');
      if(act==='create')t.create(r,{...cred,name,active:true,must:true,passwordReason:'initial'});
      else if(act==='reset')t.update(r,{...cred,must:true,passwordReason:'reset'});
      else t.update(r,{active:act==='enable',epoch:rand()});
@@ -116,7 +121,7 @@ module.exports=async(req,res)=>{
    const s=key&&(await sr.get()).data();ur=s&&user(s.id);
    const a=ur&&(await ur.get()).data();
    if(!valid(a,s)){setCookie('',0);return res.status(401).json({error:'請重新登入'})}
-   actor={uid:'editor:'+s.id,name:a.name};
+   actor={uid:'editor:'+s.id,name:a.name,photoUid:a.photoUid};
    if(op==='me')return send(await info(a,s.id));
    if(op==='skipInitial'){
     check(await canSkip(a,s.id),'此帳號需要更換密碼');
@@ -136,6 +141,28 @@ module.exports=async(req,res)=>{
    }
    check(!a.must,'請先更換初始密碼');
   }
+  if(op==='photoToken'){
+   const link=await db.runTransaction(async t=>{
+    const a=await guard(t);check(!a.must,'請先完成編審登入');
+    const uid=a.photoUid||'ep_'+rand(),doc='__editor_'+uid;
+    const r=ref('players',doc),pr=ref('memberPrivate','user_'+uid);
+    const [p,m,ad]=await t.getAll(r,pr,ref('admins',uid));
+    check(!ad.exists&&/^[a-f0-9]{64}$/.test(uid.slice(3))&&uid.startsWith('ep_'));
+    const name=a.name.replace(/[<>"]/g,'').trim();check(name,'請聯絡管理員確認署名');
+    if(!a.photoUid){
+     check(!p.exists&&!m.exists);
+     t.create(pr,{uid,doc,id:name,editorId:ur.id});
+     t.create(r,{ownerUid:uid,id:name,displayName:name,accountType:'member',accountStatus:'approved',createdAt:time(),updatedAt:time(),score:0,progress:{}});
+     t.update(ur,{photoUid:uid})
+    }else{
+     check(m.data()?.editorId===ur.id&&m.data().doc===doc&&p.data()?.ownerUid===uid&&
+      ['approved','editorPaused'].includes(p.data().accountStatus)&&!p.data().mergedInto,'投稿帳號停用，請聯絡管理員');
+     if(p.data().accountStatus==='editorPaused')t.update(r,{accountStatus:'approved',updatedAt:time()})
+    }
+    return {uid,doc,name}
+   });
+   return send({...link,token:await admin.auth().createCustomToken(link.uid)})
+  }
   if(op==='history'||op==='adminHistory'){
    let q=db.collection('editorHistory').orderBy('at','desc').orderBy(admin.firestore.FieldPath.documentId(),'desc');
    if(b.cursor){check(pathOK(b.cursor));const last=await ref('editorHistory',b.cursor).get();check(last.exists);q=q.startAfter(last)}
@@ -151,13 +178,18 @@ module.exports=async(req,res)=>{
    if(b.cursor){check(pathOK(b.cursor));q=q.startAfter(b.cursor)}
    const docs=(await q.limit(31).get()).docs;
    return send({more:docs.length>30,rows:docs.slice(0,30).map(s=>{
-    const d=s.data();return {id:s.id,at:d.createdAt?.toMillis?.()||0,title:fix?plain(d.before,45)||plain(d.target,45):view(d,true).name,
+    const d=s.data();return {id:s.id,own:!fix&&!!actor.photoUid&&d.ownerUid===actor.photoUid,at:d.createdAt?.toMillis?.()||0,title:fix?plain(d.before,45)||plain(d.target,45):view(d,true).name,
     field:fix?plain(d.field,90):'',author:plain(fix?d.author:d.photographer||d.displayName,80),pet:d.category==='pet'}
    })})
   }
   if(op==='detail')return send((await inspect(r=>r.get(),ref,b.kind,b.id)).info);
   if(op==='decide')return send(await db.runTransaction(async t=>{
-   const a=await guard(t);check(!a.must);return decide(t,ref,b,actor,F)
+   const a=await guard(t);check(!a.must);
+   if(a.photoUid&&b.kind==='photo'){
+    check(pathOK(b.id));const item=(await t.get(ref('birdfriendPhotos',b.id))).data();
+    check(item?.ownerUid!==a.photoUid,'自己的投稿請交由其他編審或管理員審核')
+   }
+   return decide(t,ref,b,actor,F)
   }));
   check(false)
  }catch(e){return res.status(e.safe?400:503).json({error:e.safe?e.message:'操作未完成，請確認身分與網路後重試。'})}
