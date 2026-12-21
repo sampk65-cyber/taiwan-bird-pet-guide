@@ -12,6 +12,8 @@ const Member=(()=>{
   const grid=$('modeSelect'),sound=$('mainSoundToggle');
   homeMember();
   if(!grid?.prepend)return;
+  const challenge=grid.querySelector('[data-mode="challenge"] .home-action-copy');
+  if(challenge)challenge.firstChild.textContent='探索挑戰';
   grid.prepend($('mAccount'),$('mBoard'));
   $('mh').remove();
   const paths={
@@ -31,22 +33,22 @@ const Member=(()=>{
   css.textContent=`
   #homeActions{padding:clamp(10px,3.4vw,16px)}
   #homeActions .home-action-label{color:#596555}
-  #homeActions #modeSelect{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,2.4vw,12px);grid-auto-rows:1fr}
+  #homeActions #modeSelect{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,2.4vw,12px);grid-auto-rows:1fr;container-type:inline-size}
   #modeSelect>button:not(.group-btn){
     display:flex;flex-direction:column;align-items:center;justify-content:center;
     position:relative;box-sizing:border-box;min-width:0;width:100%;min-height:65px;
-    padding:8px 5px 8px 34px;margin:0;gap:2px;border-radius:15px;
-    font:800 clamp(13px,3.85vw,17px)/1.32 var(--font-sans);letter-spacing:0;text-shadow:none;
+    padding:8px 4px;text-align:center;margin:0;gap:2px;border-radius:15px;
+    font:800 clamp(14px,4.25vw,18px)/1.32 var(--font-sans);letter-spacing:0;text-shadow:none;
     background:var(--tile)!important;color:var(--ink)!important;border:1px solid var(--edge)!important;
     box-shadow:0 2px 4px #2538280a,inset 0 1px #ffffff66;cursor:pointer
   }
   #modeSelect>button:not(.group-btn)::before{
-    content:'';position:absolute;inset:auto auto auto 9px;width:20px;height:20px;
+    content:'';position:absolute;left:8px;top:50%;transform:translateY(-50%);width:20px;height:20px;
     background:currentColor;mask:var(--pic) center/contain no-repeat;-webkit-mask:var(--pic) center/contain no-repeat
   }
   #modeSelect .home-action-icon,#modeSelect .home-action-copy small{display:none}
   #modeSelect .home-action-copy{font:inherit;letter-spacing:inherit;text-align:center}
-  #modeSelect>button>small{font-size:12px;font-weight:600;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #modeSelect>button>small{font-size:13px;font-weight:600;max-width:calc(100% - 48px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #modeSelect #mAccount{--tile:linear-gradient(125deg,#c44c1c,#a43311);--ink:white;--edge:#aa3914;--pic:${icon('account')};box-shadow:0 4px 10px #ac41192e}
   #mBoard{--tile:#fff2df;--ink:#834019;--edge:#eac9a0;--pic:${icon('board')}}
   #modeSelect [data-mode=explain]{--tile:#edf4e4;--ink:#345a31;--edge:#cedfc1;--pic:${icon('explain')}}
@@ -56,9 +58,19 @@ const Member=(()=>{
   #mainSoundToggle[aria-pressed=false]{--pic:${icon('off')};--tile:#eee;--ink:#51555b;--edge:#d6d7da}
   #modeSelect>button:focus-visible{outline:3px solid #13574d;outline-offset:2px}
   #modeSelect>button:active{transform:scale(.97)}
-  @media(max-width:359px){
-   #modeSelect>button:not(.group-btn){padding:6px 2px}
-   #modeSelect>button:not(.group-btn)::before{position:static;width:17px;height:17px}
+  @container(max-width:395px){
+   #modeSelect>button:not(.group-btn)::before{left:5px;width:16px;height:16px}
+   #modeSelect #mAccount:not(:has(small))::before{left:3px;width:14px;height:14px}
+  }
+  @container(max-width:315px){
+   #modeSelect #mAccount:not(:has(small))::before{display:none}
+   #modeSelect>button:not(.group-btn){font-size:clamp(14px,5cqi,15px)}
+   #modeSelect>button:not(.group-btn)::before{left:3px;width:14px;height:14px}
+   #modeSelect>button>small{font-size:12px;max-width:calc(100% - 28px)}
+  }
+  @container(max-width:255px){
+   #modeSelect>button:not(.group-btn)::before{display:none}
+   #modeSelect>button>small{max-width:100%}
   }`;
   document.head.append(css);
  }
