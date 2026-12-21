@@ -36,6 +36,23 @@ async function build(){
    </script></body>`);
   if(!html.includes('fbAuth && !isSettingsPasswordRemembered()')||!html.includes('id="playerGrantTab"'))throw Error('Check compatibility build');
  }
+ // Keep the embedded guide intact and reuse its existing back navigation.
+ const inject=(from,to)=>{
+  if(!html.includes(from))throw Error('Missing challenge anchor');
+  html=html.replace(from,()=>to);
+ };
+ const anchor='  function goBackOneLayer() {';
+ inject(anchor,fs.readFileSync('challenge-nav.js','utf8')+'\n'+anchor);
+ inject('  startMusic();\n\n  requestAnimationFrame', '  if(!document.body.classList.contains("chDock"))startMusic();\n\n  requestAnimationFrame');
+ inject('  await primeGameAudio();\n  window.__birdGuideGameLayerEntered = false;', '  primeGameAudio().catch(()=>{});\n  window.scrollTo(0,0);\n  window.__birdGuideGameLayerEntered = false;');
+ inject('function stopCaptureGame() {','let captureGeneration=0;\nfunction stopCaptureGame() {\n  captureGeneration++;clearTimeout(birdNext);');
+ inject('function startCaptureGame(bird) {\n  stopCaptureGame();','function startCaptureGame(bird) {\n  stopCaptureGame();\n  const generation=captureGeneration;');
+ inject('      const box = document.getElementById("viewfinderBox");','      if(generation!==captureGeneration)return;\n      const box = document.getElementById("viewfinderBox");');
+ inject('            birdPos = { x: Math.random() * (curBoxW','            if(generation!==captureGeneration)return;\n            birdPos = { x: Math.random() * (curBoxW');
+ inject('let GAME_MODE = "explain";','let birdNext,rqNext;\nlet GAME_MODE = "explain";');
+ inject('setTimeout(renderQuiz, 700);','birdNext=setTimeout(renderQuiz, 700);');
+ inject('setTimeout(renderRqQuestion, 700);','rqNext=setTimeout(renderRqQuestion, 700);');
+ inject('function stopRqTimer() {','function stopRqTimer() {\n  clearTimeout(rqNext);');
  for(const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);
  if(active){
   new vm.Script(fs.readFileSync('editor.js','utf8'));
