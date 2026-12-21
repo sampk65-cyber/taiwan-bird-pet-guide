@@ -1,10 +1,36 @@
 'use strict';
 const Member=(()=>{
  const $=id=>document.getElementById(id), dialog=$('memberDialog'),body=$('mBody'),status=t=>$('mStatus').textContent=t;
-  function homeMember(id){
+ const dayMs=86400000,taipeiOffset=8*3600000;
+ const localDay=ms=>Math.floor((ms+taipeiOffset)/dayMs);
+ function joinedAt(value,user){
+  let t=value?.toMillis?.()??(value?.seconds!=null?value.seconds*1000:value);
+  if(typeof t==='string')t=Date.parse(t);
+  if(!Number.isFinite(t)||t<=0)t=Date.parse(user?.metadata?.creationTime);
+  return Number.isFinite(t)&&t>0?t:null;
+ }
+ function dayText(){
+  if(!session?.joined)return '';
+  return 'Day'+Math.max(1,localDay(Date.now())-localDay(session.joined)+1);
+ }
+ function identity(tag,id){
+  const line=label(tag,'','memberIdentity');
+  line.append(label('span',id,'memberName'));
+  if(dayText())line.append(label('span',' · '+dayText(),'memberDay'));
+  return line;
+ }
+ let midnightTimer;
+ function updateDays(){
+  clearTimeout(midnightTimer);
+  if(!hasDOM||!session?.joined)return;
+  const text=' · '+dayText();
+  for(const el of document.querySelectorAll('.memberIdentity .memberDay'))el.textContent=text;
+  midnightTimer=setTimeout(updateDays,dayMs-((Date.now()+taipeiOffset)%dayMs)+50);
+ }
+ function homeMember(id){
   const account=$('mAccount'),board=$('mBoard');
   account.textContent=id?'會員中心':'會員註冊／登入';
-  if(id)account.append(label('small',id));
+  if(id)account.append(identity('small',id));
   board.textContent='鳥友留言板';
   if(!id)board.append(label('small','（請先註冊）'));
  }
@@ -113,7 +139,7 @@ const Member=(()=>{
   badge($('mCenterMail'),memberNew);badge($('mLocalCase'),guestNew);
   badge($('mRecoveryMail'),guestNew);badge($('mInboxRefresh'),staff);
   if(chatFocus){
-   const on=chatFocus.rid?unreadIds.includes(chatFocus.rid):chatFocus.secret?guestNew:memberNew;
+   const on=unreadHere(chatFocus);
    badge($('mUpdateThread'),on);badge($('mInboxBack'),staff);
    if($('mReadNow'))$('mReadNow').hidden=!on;
   }
@@ -124,6 +150,16 @@ const Member=(()=>{
   if(uid&&currentAdminUser?.uid===uid&&settingsUnlocked)return 'a'+uid;
   if(uid&&session?.uid===uid)return 'm'+uid;
   return ''
+ }
+ function unreadHere(args){
+  return args.rid?unreadIds.includes(args.rid):args.secret?guestNew:memberNew;
+ }
+ function markDisplayed(args){
+  ++seq;
+  if(args.rid)unreadIds=unreadIds.filter(id=>id!==args.rid);
+  else if(args.secret)guestNew=false;
+  else memberNew=false;
+  paint();
  }
  async function poll(){
   if(!hasDOM||document.hidden)return;
@@ -138,9 +174,21 @@ const Member=(()=>{
   if(u){unreadIds=u.ids||[];memberNew=!!u.unread}
   if(g)guestNew=!!g.unread;
   paint();
+  // Only follow new messages while the reader is at the end of this conversation.
+  const talk=$('mtalk');
+  if(!busy&&dialog.open&&chatFocus&&unreadHere(chatFocus)&&talk&&document.hasFocus()
+    &&!document.hidden&&talk.scrollHeight-talk.clientHeight-talk.scrollTop<=8
+    &&!$('mNote')?.value&&$('mNote')!==document.activeElement&&!$('mNew')){
+   await run(()=>chat(chatFocus,'',true));
+  }
  }
  if(hasDOM){
   const css=label('style',`
+   .memberIdentity{display:flex;align-items:baseline;justify-content:center;min-width:0}
+   .memberIdentity .memberName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+   .memberIdentity .memberDay{flex:none;white-space:pre;font-variant-numeric:tabular-nums}
+   #memberDialog .memberIdentity{justify-content:flex-start}
+   #memberDialog .memberDay{color:#22644e;font-size:.86em}
    #modeSelect #mBoard.newBirdMail,#mInboxBtn.newBirdMail,#memberDialog button.newBirdMail,#memberDialog #mReadNow{
     background:#b4232c!important;color:#fff!important;border-color:#991925!important;
     box-shadow:0 2px 7px #93102130;--ink:white;--tile:#b4232c;--edge:#991925}
@@ -151,8 +199,8 @@ const Member=(()=>{
   `);document.head.append(css);
   for(const id of ['mBoard','mInboxBtn'])$(id).setAttribute('aria-live','polite');
   new MutationObserver(()=>poll()).observe($('homeHero'),{attributes:true,attributeFilter:['class']});
-  document.addEventListener('visibilitychange',poll);
-  window.addEventListener('pageshow',poll);
+  document.addEventListener('visibilitychange',()=>{updateDays();poll()});
+  window.addEventListener('pageshow',()=>{updateDays();poll()});
   window.addEventListener('storage',e=>{if(e.key===caseKey)poll()});
   setInterval(poll,25000);
   window.birdReady.then(()=>poll());
@@ -183,7 +231,7 @@ const Member=(()=>{
   resetBirdfriendUploadForm();
   $('birdfriendAuthStatusBadge').textContent='未登入';
   session=null;playerPortalSession=null;currentPlayerId=null;currentAnswered={};totalScore=0;
-  v59PkCache.clear();updateChallengeAccountBar();homeMember();poll();
+  v59PkCache.clear();updateChallengeAccountBar();homeMember();updateDays();poll();
   $('playerUploadPanel').style.display='none';$('playerProfileFields').style.display='none';
   $('birdfriendMyPhotos')?.replaceChildren();
  }
@@ -196,13 +244,13 @@ const Member=(()=>{
   const snap=await db.collection('players').doc(m.doc).get({source:'server'}),d=snap.data();
   if(fbAuth.currentUser?.uid!==u.uid)throw Error('帳號已切換，請重試');
   if(!d||d.ownerUid!==u.uid||d.accountStatus!=='approved')throw Error('會員資料尚未就緒');
-  session=m;currentPlayerId=m.id;playerPortalSession={uid:u.uid,id:m.doc};
+  session={...m,joined:joinedAt(d.createdAt,u)};currentPlayerId=m.id;playerPortalSession={uid:u.uid,id:m.doc};
   if(fresh){
    currentAnswered=d.progress||{};
    for(const [id,v] of Object.entries(d.birdsDone||{}))if(v){currentAnswered[id+'_done']=true;currentAnswered[id+'_captured']=true}
    recalculateTotalScore();updateChallengeAccountBar();
   }
-  homeMember(m.id);paint();if(fresh)poll();return d;
+  homeMember(m.id);updateDays();paint();if(fresh)poll();return d;
  }
  function photoEntry(){
   gallerySubmissionTarget=null;
@@ -259,7 +307,7 @@ const Member=(()=>{
   const nav=row(body);button(nav,reg?'已有帳號，登入':'立即註冊',()=>login(!reg));button(nav,'重拾密碼',recovery);
  }
  function center(){
-  page('會員中心');body.append(label('h3',session.id),label('p',session.email?'找回信箱　'+session.email:'尚未綁定找回信箱'));
+  page('會員中心');body.append(identity('h3',session.id),label('p',session.email?'找回信箱　'+session.email:'尚未綁定找回信箱'));
   const n=row(body);button(n,'探索挑戰',()=>enter('game'),false);button(n,'照片投稿',photoEntry,false);
   button(n,'鳥友留言板',()=>chat({})).id='mCenterMail';button(n,'重拾密碼',recovery).id='mRecoveryMail';paint();
   button(n,'綁定信箱',()=>{page('綁定找回信箱','<form>'+field('mMail','電子信箱','email','email')+'</form>');form('寄出確認信',async()=>{await fbAuth.currentUser.verifyBeforeUpdateEmail($('mMail').value.trim());status('請至信箱點選確認連結。若已登入很久，請重新登入後再試。')})});
@@ -289,14 +337,16 @@ const Member=(()=>{
  async function emailReset(email){
   try{await fbAuth.sendPasswordResetEmail(email)}catch(e){if(!['auth/user-not-found','auth/invalid-email'].includes(e.code))throw e}
  }
- async function chat(args,draft=''){
+ async function chat(args,draft='',follow=false){
   const guest=!!args.secret,staff=!!args.rid,request=(op,d={})=>api(op,{...args,...d},guest);
   const x=await request('thread');
+  if(follow){
+   if(chatFocus!==args||!dialog.open)return;
+   draft=$('mNote')?.value||'';
+  }
   page(x.kind==='reset'?'重拾密碼 · 私人案件':'鳥友留言板 · 一對一','<h3 id="mWho"></h3><div id="mtalk"></div>');
   $('mWho').textContent=x.id;
-  chatFocus=args;seq++;
-  if(staff)unreadIds=unreadIds.filter(id=>id!==args.rid);
-  else if(guest)guestNew=false;else memberNew=false;
+  chatFocus=args;
   const refresh=()=>chat(args,$('mNote')?.value||'');
   const readNow=button(body,'有新留言 · 點此查看',refresh);readNow.id='mReadNow';readNow.hidden=true;
   if(hasDOM)$('mWho').after(readNow);
@@ -324,7 +374,7 @@ const Member=(()=>{
     button(nav,'結案／撤銷',async()=>{if(confirm('確定結案？')){await request('close');await inbox()}});
    }
   }
-  paint();poll();
+  markDisplayed(args);
  }
  async function inbox(){
   if(!await requireAdminSession())return;
