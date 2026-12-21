@@ -37,13 +37,19 @@ async function build(){
   if(!html.includes('fbAuth && !isSettingsPasswordRemembered()')||!html.includes('id="playerGrantTab"'))throw Error('Check compatibility build');
  }
  for(const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);
+ if(active){
+  new vm.Script(fs.readFileSync('editor.js','utf8'));
+  if(!html.includes('id="homeWelcomeStage"')||!html.includes('id="mAdminLogout"'))throw Error('Missing editorial anchors');
+  html=html.replaceAll('V7.7','V8.0').replace('</head>','<link rel="stylesheet" href="/editor.css?v=8.0"></head>')
+   .replace('</body>','<script src="/editor.js?v=8.0"></script></body>');
+ }
  html=html.replace('App designed by Sam pksun.', 'App designed by Sam pksun 2026.');
  if(!html.includes('App designed by Sam pksun 2026.')||!html.includes('攝影者版權所有'))throw Error('Missing notice');
  fs.mkdirSync('dist',{recursive:true});
  fs.writeFileSync('dist/index.html',html);
- if(active)fs.copyFileSync('members.js','dist/members.js');
+ if(active)for(const file of ['members.js','editor.js','editor.css'])fs.copyFileSync(file,'dist/'+file);
  for(const file of ['robots.txt','sitemap.xml','favicon.ico','manifest.json','manifest.webmanifest','assets','images','icons','public','sw.js','service-worker.js'])if(fs.existsSync(file))fs.cpSync(file,'dist/'+file,{recursive:true});
  for(const file of fs.readdirSync('.'))if(/^(google[\w-]+\.html|[\w.-]+\.(png|webp|jpe?g|svg|ico|mp3))$/i.test(file))fs.copyFileSync(file,'dist/'+file);
- fs.writeFileSync('dist/release.json',JSON.stringify({version:'7.7',membership:active?'unified':'legacy',commit:process.env.VERCEL_GIT_COMMIT_SHA?.slice(0,8)}));
+ fs.writeFileSync('dist/release.json',JSON.stringify({version:active?'8.0':'7.7',membership:active?'unified':'legacy',commit:process.env.VERCEL_GIT_COMMIT_SHA?.slice(0,8)}));
 }
 build().catch(e=>{console.error('Build stopped:',e.code||'check configuration');process.exitCode=1});
