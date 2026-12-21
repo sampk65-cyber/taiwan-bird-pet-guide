@@ -90,6 +90,71 @@ const Member=(()=>{
   try{await fn()}catch(e){if(dialog.open)status(tip(e));else alert(tip(e))}
   finally{if(submit)submit.disabled=false;busy=false}
  }
+ // Only request unread flags. Opening the actual thread marks it read.
+ let seq=0,seenAs='',unreadIds=[],memberNew=false,guestNew=false,chatFocus=null;
+ const hasDOM=!!document.head;
+ function badge(n,on){
+  if(!n||!hasDOM)return;
+  n.classList.toggle('newBirdMail',on);
+  const prev=n.querySelector('.birdMailText');
+  if(on&&!prev)n.append(label('small','有新留言','birdMailText'));
+  if(!on)prev?.remove();
+ }
+ function paint(){
+  if(!hasDOM)return;
+  const staff=unreadIds.length>0,show=memberNew||(!session&&guestNew);
+  badge($('mInboxBtn'),staff);
+  const home=$('mBoard');
+  if(show)home.querySelector('small:not(.birdMailText)')?.remove();
+  badge(home,show);
+  if(!show&&!session&&!home.querySelector('small'))home.append(label('small','（請先註冊）'));
+  badge($('mCenterMail'),memberNew);badge($('mLocalCase'),guestNew);
+  badge($('mRecoveryMail'),guestNew);badge($('mInboxRefresh'),staff);
+  if(chatFocus){
+   const on=chatFocus.rid?unreadIds.includes(chatFocus.rid):chatFocus.secret?guestNew:memberNew;
+   badge($('mUpdateThread'),on);badge($('mInboxBack'),staff);
+   if($('mReadNow'))$('mReadNow').hidden=!on;
+  }
+  for(const n of document.querySelectorAll('#mInbox [data-thread]'))badge(n,unreadIds.includes(n.dataset.thread));
+ }
+ function context(){
+  const uid=fbAuth?.currentUser?.uid;
+  if(uid&&currentAdminUser?.uid===uid&&settingsUnlocked)return 'a'+uid;
+  if(uid&&session?.uid===uid)return 'm'+uid;
+  return ''
+ }
+ async function poll(){
+  if(!hasDOM||document.hidden)return;
+  const key=context(),secret=localStorage.getItem(caseKey),stamp=++seq;
+  if(seenAs!==key){seenAs=key;unreadIds=[];memberNew=guestNew=false;paint()}
+  const staff=key.startsWith('a');
+  const [u,g]=await Promise.all([
+   key?api('unread').catch(()=>null):{},
+   secret&&!staff?api('unread',{secret},true).catch(()=>null):{}
+  ]);
+  if(seq!==stamp||key!==context()||secret!==localStorage.getItem(caseKey))return;
+  if(u){unreadIds=u.ids||[];memberNew=!!u.unread}
+  if(g)guestNew=!!g.unread;
+  paint();
+ }
+ if(hasDOM){
+  const css=label('style',`
+   #modeSelect #mBoard.newBirdMail,#mInboxBtn.newBirdMail,#memberDialog button.newBirdMail,#memberDialog #mReadNow{
+    background:#b4232c!important;color:#fff!important;border-color:#991925!important;
+    box-shadow:0 2px 7px #93102130;--ink:white;--tile:#b4232c;--edge:#991925}
+   #mBoard.newBirdMail::before{color:white}
+   .newBirdMail .birdMailText{display:block;color:#fff!important;font:800 13px/1.45 var(--font-sans);letter-spacing:.06em}
+   #memberDialog #mReadNow{margin:6px 0;width:100%;min-height:40px}
+   #memberDialog #mReadNow[hidden]{display:none!important}
+  `);document.head.append(css);
+  for(const id of ['mBoard','mInboxBtn'])$(id).setAttribute('aria-live','polite');
+  new MutationObserver(()=>poll()).observe($('homeHero'),{attributes:true,attributeFilter:['class']});
+  document.addEventListener('visibilitychange',poll);
+  window.addEventListener('pageshow',poll);
+  window.addEventListener('storage',e=>{if(e.key===caseKey)poll()});
+  setInterval(poll,25000);
+  window.birdReady.then(()=>poll());
+ }
  async function api(op,data={},publicCall=false){
   const headers={'Content-Type':'application/json'};
   if(!publicCall){if(!fbAuth.currentUser)throw Error('請先登入');headers.Authorization='Bearer '+await fbAuth.currentUser.getIdToken()}
@@ -99,7 +164,7 @@ const Member=(()=>{
   return result;
  }
  function page(title,html=''){
-  $('mTitle').textContent=title;body.innerHTML=html;status('');
+  chatFocus=null;$('mTitle').textContent=title;body.innerHTML=html;status('');
   if(!dialog.open)dialog.showModal();dialog.scrollTop=0;
  }
  function form(submit,fn){
@@ -113,7 +178,7 @@ const Member=(()=>{
  const legacy='<details><summary>舊帳號或同名帳號</summary><label>原帳號來源<select id="mKind"><option value="auto">自動判別</option><option value="bird">原照片投稿</option><option value="game">原遊戲</option></select></label>'+field('mRename','同名時改用新登入名稱（選填）','text','off',false)+'</details>';
  function forget(){
   session=null;playerPortalSession=null;currentPlayerId=null;currentAnswered={};totalScore=0;
-  v59PkCache.clear();updateChallengeAccountBar();homeMember();
+  v59PkCache.clear();updateChallengeAccountBar();homeMember();poll();
   $('playerUploadPanel').style.display='none';$('playerProfileFields').style.display='none';
   $('birdfriendMyPhotos')?.replaceChildren();
  }
@@ -131,7 +196,7 @@ const Member=(()=>{
    for(const [id,v] of Object.entries(d.birdsDone||{}))if(v){currentAnswered[id+'_done']=true;currentAnswered[id+'_captured']=true}
    recalculateTotalScore();updateChallengeAccountBar();
   }
-  homeMember(m.id);return d;
+  homeMember(m.id);paint();if(fresh)poll();return d;
  }
  async function enter(where){
   intent=where;
@@ -171,7 +236,7 @@ const Member=(()=>{
  function center(){
   page('會員中心');body.append(label('h3',session.id),label('p',session.email?'找回信箱　'+session.email:'尚未綁定找回信箱'));
   const n=row(body);button(n,'遊戲開始',()=>enter('game'),false);button(n,'照片投稿',()=>enter('photo'),false);
-  button(n,'鳥友留言板',()=>chat({}));button(n,'重拾密碼',recovery);
+  button(n,'鳥友留言板',()=>chat({})).id='mCenterMail';button(n,'重拾密碼',recovery).id='mRecoveryMail';paint();
   button(n,'綁定信箱',()=>{page('綁定找回信箱','<form>'+field('mMail','電子信箱','email','email')+'</form>');form('寄出確認信',async()=>{await fbAuth.currentUser.verifyBeforeUpdateEmail($('mMail').value.trim());status('請至信箱點選確認連結。若已登入很久，請重新登入後再試。')})});
   button(n,'合併舊遊戲成績',()=>{page('合併舊遊戲成績','<p>限尚未升級的舊遊戲帳號。保留目前帳號與照片，合併答題紀錄，同一鳥種只留目前會員的投票。合併後舊遊戲帳號停止使用。</p><form>'+field('mPass','目前會員密碼','password')+field('mGame','原遊戲 ID')+field('mOld','原遊戲密碼','password')+'</form>');
    form('驗證兩組帳密並合併',async()=>{if(!confirm('確認將舊遊戲成績併入目前會員？'))return;await api('merge',{password:$('mPass').value,gameId:$('mGame').value.trim(),gamePassword:$('mOld').value});await restore(true);saveProgress();center();status('合併完成')})});
@@ -182,7 +247,7 @@ const Member=(()=>{
   const n=row(body);button(n,'登入並留言',()=>{intent='board';login(false)},false);button(n,'重拾密碼',recovery);
   resume(n);
  }
- function resume(n){const secret=localStorage.getItem(caseKey);if(secret)button(n,'查看本機找回案件',()=>chat({secret}))}
+ function resume(n){const secret=localStorage.getItem(caseKey);if(secret){button(n,'查看本機找回案件',()=>chat({secret})).id='mLocalCase';paint()}}
  function recovery(){
   page('重拾密碼','<p>選擇找回方式。管理員不會索取舊密碼、驗證碼或新密碼。</p>');
   const nav=row(body);
@@ -199,11 +264,17 @@ const Member=(()=>{
  async function emailReset(email){
   try{await fbAuth.sendPasswordResetEmail(email)}catch(e){if(!['auth/user-not-found','auth/invalid-email'].includes(e.code))throw e}
  }
- async function chat(args){
+ async function chat(args,draft=''){
   const guest=!!args.secret,staff=!!args.rid,request=(op,d={})=>api(op,{...args,...d},guest);
   const x=await request('thread');
   page(x.kind==='reset'?'重拾密碼 · 私人案件':'鳥友留言板 · 一對一','<h3 id="mWho"></h3><div id="mtalk"></div>');
   $('mWho').textContent=x.id;
+  chatFocus=args;seq++;
+  if(staff)unreadIds=unreadIds.filter(id=>id!==args.rid);
+  else if(guest)guestNew=false;else memberNew=false;
+  const refresh=()=>chat(args,$('mNote')?.value||'');
+  const readNow=button(body,'有新留言 · 點此查看',refresh);readNow.id='mReadNow';readNow.hidden=true;
+  if(hasDOM)$('mWho').after(readNow);
   if(!x.messages.length)$('mtalk').append(label('p','請在下方留言，由你與接手的管理員私下聯繫。'));
   for(const m of x.messages){
    const mine=(m.role==='admin')===staff;
@@ -212,32 +283,35 @@ const Member=(()=>{
   $('mtalk').scrollTop=$('mtalk').scrollHeight;
   if(x.state==='open'){
    body.insertAdjacentHTML('beforeend','<form><label>留言給'+(staff?'對方':'管理員')+'<textarea rows="2" required maxlength="800" id="mNote" placeholder="請勿傳送密碼或驗證碼"></textarea></label></form>');
+   if(draft)$('mNote').value=draft;
    form('送出留言',async()=>{await request('post',{body:$('mNote').value});await chat(args)});
   }else if(x.state==='ready'&&x.expires>Date.now()){
    body.append(label('p','已核對身分，可在 '+new Date(x.expires).toLocaleTimeString('zh-TW')+' 前重設一次。'));
    if(guest){body.insertAdjacentHTML('beforeend','<form>'+pair()+'</form>');form('更新我的密碼',async()=>{await request('reset',{newPassword:newPassword()});localStorage.removeItem(caseKey);if(session){await fbAuth.signOut();forget()}intent='center';login(false);status('已更新，請用新密碼登入')})}
   }else body.append(label('p',x.state==='used'?'已完成重設':'案件已結束或逾時，請重新提出。'));
-  const nav=row(body);button(nav,'更新對話',()=>chat(args));
-  if(!staff&&!guest)button(nav,'重拾密碼',recovery);
+  const nav=row(body);button(nav,'更新對話',refresh).id='mUpdateThread';
+  if(!staff&&!guest)button(nav,'重拾密碼',recovery).id='mRecoveryMail';
   if(staff){
-   button(nav,'返回留言列表',inbox);
+   button(nav,'返回留言列表',inbox).id='mInboxBack';
    if(x.kind==='reset'&&['open','ready'].includes(x.state)){
     body.append(label('p','請先回覆申請人。必須經原有可信聯絡方式獨立核對身分，不能只憑帳號或對話確認。'));
     if(x.canApprove&&x.state==='open'&&x.messages.some(m=>m.role==='admin'))button(nav,'已核實，開放重設',async()=>{if(confirm('已透過原有可信管道確認本人？此裝置將可在 15 分鐘內重設密碼一次。')){await request('approve');await chat(args)}},false);
     button(nav,'結案／撤銷',async()=>{if(confirm('確定結案？')){await request('close');await inbox()}});
    }
   }
+  paint();poll();
  }
  async function inbox(){
   if(!await requireAdminSession())return;
-  const {rows}=await api('inbox');page('鳥友留言板','<p>一般留言與重拾密碼分開處理，最近 150 筆依時間排序。開啟案件後由你專人接手。</p><div id="mInbox"></div>');
+  const {rows}=await api('inbox');page('鳥友留言板','<p>一般留言與重拾密碼分開處理，未讀優先，另列最近 150 筆。開啟案件後由你專人接手。</p><div id="mInbox"></div>');
   if(!rows.length)$('mInbox').textContent='還沒有留言';
-  for(const x of rows)button($('mInbox'),(x.unread?'待回覆 · ':'')+(x.kind==='reset'?'重拾密碼':'會員對話')+' · '+x.id+' · '+({closed:'結案',used:'完成',ready:'可重設',open:'對話中'}[x.state])+'\n'+new Date(x.last).toLocaleString('zh-TW'),()=>chat({rid:x.rid}),!x.unread);
-  button(row(body),'重新整理',inbox);
+  seq++;unreadIds=rows.filter(x=>x.unread).map(x=>x.rid);
+  for(const x of rows){const item=button($('mInbox'),(x.kind==='reset'?'重拾密碼':'會員對話')+' · '+x.id+' · '+({closed:'結案',used:'完成',ready:'可重設',open:'對話中'}[x.state])+'\n'+new Date(x.last).toLocaleString('zh-TW'),()=>chat({rid:x.rid}),true);if(hasDOM)item.dataset.thread=x.rid}
+  button(row(body),'重新整理',inbox).id='mInboxRefresh';paint();
  }
  $('mClose').onclick=()=>{if(!busy)dialog.close()};
  dialog.oncancel=e=>{if(busy)e.preventDefault()};
- dialog.onclose=()=>{if(!dialog.open){body.replaceChildren();status('')}};
+ dialog.onclose=()=>{if(!dialog.open){chatFocus=null;body.replaceChildren();status('');poll()}};
  $('mBoard').onclick=()=>run(()=>enter('board'));$('mAccount').onclick=()=>run(()=>enter('center'));
  $('mInboxBtn').onclick=()=>run(inbox);
  $('mAdminLogout').onclick=async()=>{localStorage.removeItem(SETTINGS_REMEMBER_KEY);localStorage.removeItem(SETTINGS_EMAIL_KEY);settingsUnlocked=false;await fbAuth.signOut();location.reload()};

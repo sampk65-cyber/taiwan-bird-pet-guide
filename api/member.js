@@ -125,9 +125,18 @@ module.exports=async(req,res)=>{
    manager=await isAdmin(u);
    if(!manager)me=await member(uid);
    if(op==='me'){requireOK(me);return send({...me,email:hiddenEmail(u)?'':u.email||'',verified:u.emailVerified})}
-   if(op==='inbox'){
-    requireOK(manager);const result=await db.collection('memberThreads').orderBy('last','desc').limit(150).get();
-    return send({rows:result.docs.filter(d=>!d.data().agent||d.data().agent===uid).map(d=>{const x=d.data();return {rid:d.id,id:x.id,doc:x.doc,kind:x.kind,state:x.state,unread:x.unread,last:x.last}})});
+   if(op==='inbox'||(manager&&op==='unread')){
+    requireOK(manager);
+    const threads=db.collection('memberThreads');
+    const pending=await threads.where('unread','==',true).select('id','agent','last','kind','state','unread','doc').get();
+    const visible=d=>!d.data().agent||d.data().agent===uid;
+    const fresh=pending.docs.filter(d=>d.data().unread&&visible(d));
+    if(op==='unread')return send({ids:fresh.map(d=>d.id)});
+    const recent=await threads.orderBy('last','desc').limit(150).get();
+    const all=new Map(fresh.map(d=>[d.id,d]));
+    for(const d of recent.docs)if(visible(d))all.set(d.id,d);else all.delete(d.id);
+    const rows=[...all.values()].map(d=>{const x=d.data();return {rid:d.id,id:x.id,doc:x.doc,kind:x.kind,state:x.state,unread:!!x.unread,last:x.last}});
+    return send({rows:rows.sort((a,b)=>Number(b.unread)-Number(a.unread)||b.last-a.last)});
    }
    if(op==='contact'){
     requireOK(manager);const p=await read(player(text(b.doc,200)));requireOK(p?.ownerUid&&!p.mergedInto);
@@ -214,7 +223,7 @@ module.exports=async(req,res)=>{
     return send({ok:true});
    }
   }
-  requireOK(['thread','post','approve','close','reset'].includes(op));
+  requireOK(['unread','thread','post','approve','close','reset'].includes(op));
   let rid,starter;
   if(guest){requireOK(typeof b.secret==='string'&&/^[a-f0-9]{64}$/.test(b.secret));rid=hash(b.secret)}
   else if(manager){
@@ -222,6 +231,11 @@ module.exports=async(req,res)=>{
    if(b.doc){const p=await read(player(text(b.doc,200)));requireOK(p?.ownerUid&&rid===hash('contact:'+p.ownerUid));starter={uid:p.ownerUid,id:p.id||b.doc,doc:b.doc}}
   }else{rid=hash('contact:'+uid);starter=me}
   const r=ticket(rid);
+  if(op==='unread'){
+   const x=await read(r);
+   const allowed=guest?x?.kind==='reset'&&now<x.until&&x.state!=='used':x?.kind==='contact'&&x.uid===uid;
+   return send({unread:!!(allowed&&x.memberUnread)});
+  }
   if(op==='post')await throttle('post'+rid,20,60000);
   const result=await db.runTransaction(async t=>{
    const snap=await t.get(r);
@@ -233,10 +247,11 @@ module.exports=async(req,res)=>{
     if((!x.agent||x.unread)&&snap.exists&&op==='thread'){x.agent=uid;x.unread=false;t.update(r,{agent:uid,unread:false})}
     if(!x.agent&&op!=='thread')x.agent=uid;
    }
+   if(!manager&&op==='thread'&&x.memberUnread)t.update(r,{memberUnread:false});
    if(op==='post'){
     requireOK(x.state==='open');
     x.messages=[...x.messages,{role:manager?'admin':'member',body:text(b.body),time:now}].slice(-120);
-    x.last=now;x.unread=!manager;t.set(r,x);
+    x.last=now;if(manager)x.memberUnread=true;else x.unread=true;t.set(r,x);
    }else if(op==='approve'||op==='close'){
     requireOK(manager&&x.kind==='reset'&&['open','ready'].includes(x.state));
     if(op==='approve'){
@@ -245,7 +260,7 @@ module.exports=async(req,res)=>{
      requireOK(healthy(p)&&p.ownerUid===x.uid);
      x.expires=Math.min(now+900000,x.until);x.state='ready';x.approvedBy=uid;
     }else x.state='closed';
-    x.last=now;x.unread=false;t.set(r,x);
+    x.last=now;x.memberUnread=true;t.set(r,x);
    }else if(op==='reset'){
     requireOK(guest&&x.kind==='reset'&&x.state==='ready'&&now<x.expires&&x.uid);
     strong(b.newPassword);
