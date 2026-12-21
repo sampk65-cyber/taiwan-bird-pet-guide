@@ -43,6 +43,17 @@ async function build(){
   html=html.replaceAll('V7.7','V8.0').replace('</head>','<link rel="stylesheet" href="/editor.css?v=8.0"></head>')
    .replace('</body>','<script src="/editor.js?v=8.0"></script></body>');
  }
+ const mark = `<div class="birdbook"><svg aria-hidden="true" viewBox="0 0 48 36" width="39" height="31"><path fill="currentColor" d="M1 2Q17 4 26 16Q28 8 45 3Q34 11 32 17Q36 15 39 18L47 19L39 21Q33 32 19 29L5 35L14 26L3 27L20 21Q17 13 1 2Z"/><path fill="#dfaa43" d="M7 5Q21 10 25 21Q17 17 7 5Z"/></svg><strong>飛鳥<i>Book</i></strong><span>（非鳥不可）</span></div>`;
+ const brandStyle=`<style>
+ .home-hero:not(.settings-mode) .home-hero-content{background:linear-gradient(#fffdf1f2,rgba(255,253,241,.86) 39px,transparent 78px)}
+ .birdbook{position:absolute;top:13px;left:0;width:100%;display:flex;align-items:center;justify-content:center;color:#12493e;gap:4px;line-height:1.15;pointer-events:none;text-shadow:0 1px 4px #fffef4}
+ .birdbook strong{font:900 clamp(25px,7.6vw,35px)/1.18 "Noto Serif TC","Songti TC",serif}
+ .birdbook i{color:#90500d;font:italic bold 1.1em/1 Georgia,serif;letter-spacing:-.04em;margin-left:2px}
+ .birdbook span{font:800 clamp(14px,4vw,18px)/1.3 var(--font-sans);letter-spacing:.05em}
+ .settings-mode .birdbook{display:none}
+ </style>`;
+ html=html.replace('<header class="app-header">',mark+'<header class="app-header">').replace('</head>',brandStyle+'</head>');
+ if(!html.includes(mark))throw Error('Missing homepage brand');
  html=html.replace('App designed by Sam pksun.', 'App designed by Sam pksun 2026.');
  if(!html.includes('App designed by Sam pksun 2026.')||!html.includes('攝影者版權所有'))throw Error('Missing notice');
  fs.mkdirSync('dist',{recursive:true});
