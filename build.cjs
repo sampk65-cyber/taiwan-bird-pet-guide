@@ -62,14 +62,27 @@ async function build(){
  }
  const mark = `<div class="birdbook"><svg aria-hidden="true" viewBox="0 0 48 36" width="39" height="31"><path fill="currentColor" d="M1 2Q17 4 26 16Q28 8 45 3Q34 11 32 17Q36 15 39 18L47 19L39 21Q33 32 19 29L5 35L14 26L3 27L20 21Q17 13 1 2Z"/><path fill="#dfaa43" d="M7 5Q21 10 25 21Q17 17 7 5Z"/></svg><strong>飛鳥<i>Book</i></strong><span>（非鳥不可）</span></div>`;
  const brandStyle=`<style>
- .home-hero:not(.settings-mode) .home-hero-content{background:linear-gradient(#fffdf1f2,rgba(255,253,241,.86) 39px,transparent 78px)}
- .birdbook{position:absolute;top:13px;left:0;width:100%;display:flex;align-items:center;justify-content:center;color:#12493e;gap:4px;line-height:1.15;pointer-events:none;text-shadow:0 1px 4px #fffef4}
- .birdbook strong{font:900 clamp(25px,7.6vw,35px)/1.18 "Noto Serif TC","Songti TC",serif}
+ #homeHero:not(.settings-mode){display:grid;grid-template-columns:minmax(0,1fr);min-height:0;background:#fffdf5}
+ #homeHero:not(.settings-mode) .home-hero-content{display:contents}
+ #homeHero:not(.settings-mode) .home-hero-overlay{display:none}
+ #homeHero:not(.settings-mode) .home-hero-bg{position:static;grid-area:2/1;width:100%;height:auto;aspect-ratio:1100/619;object-fit:contain;transform:none}
+ .birdbook{grid-area:1/1;display:flex;align-items:center;justify-content:center;color:#12493e;gap:4px;padding:9px 0;line-height:1.15}
+ .birdbook svg{width:clamp(29px,9vw,40px);height:auto}
+ .birdbook strong{font:900 clamp(21px,6.6vw,31px)/1.18 "Noto Serif TC","Songti TC",serif}
  .birdbook i{color:#90500d;font:italic bold 1.1em/1 Georgia,serif;letter-spacing:-.04em;margin-left:2px}
- .birdbook span{font:800 clamp(14px,4vw,18px)/1.3 var(--font-sans);letter-spacing:.05em}
+ .birdbook span{font:800 clamp(12px,3.65vw,16px)/1.3 var(--font-sans);letter-spacing:.05em}
+ #homeHero:not(.settings-mode) header.app-header{grid-area:3/1;padding:10px 6px 11px;box-sizing:border-box}
+ #homeHero:not(.settings-mode) #heroTitle{font-size:clamp(16px,5vw,22px);line-height:1.35;color:#134b3c;text-shadow:none;margin:0;letter-spacing:.045em}
+ #homeHero:not(.settings-mode) header.app-header p{margin:3px auto 0;text-shadow:none;line-height:1.45;letter-spacing:0}
+ #homeHero:not(.settings-mode) header.app-header #heroSubtitle{font-size:clamp(9px,2.65vw,11px);letter-spacing:.11em;color:#805728}
+ #homeHero:not(.settings-mode) #settingsBtn{position:absolute;right:1px;top:2px;width:40px;height:40px;background:transparent;color:#516b60;font-size:16px}
+ #homeHero:not(.settings-mode) header.app-header .copyright-line{font-size:clamp(10px,2.9vw,12px);color:#58665e;border-top:1px solid #e6dfce;width:92%;padding-top:6px;margin-top:7px}
+ #homeHero:not(.settings-mode) header.app-header .photo-rights{display:block;background:none;box-shadow:none;padding:0;color:#b01c27;font-size:clamp(12px,3.4vw,14px);font-weight:700}
  .settings-mode .birdbook{display:none}
  </style>`;
  html=html.replace('<header class="app-header">',mark+'<header class="app-header">').replace('</head>',brandStyle+'</head>');
+ html=html.replace(/(<p class="photo-rights">[^\n]*?<\/p>)(\s*)(<p id="heroSubtitle">[^\n]*?<\/p>\s*<p class="copyright-line">[^\n]*?<\/p>)/,'$3$2$1');
+ if(!/<p class="copyright-line">[^\n]*?<\/p>\s*<p class="photo-rights">/.test(html))throw Error('Check homepage credits order');
  if(!html.includes(mark))throw Error('Missing homepage brand');
  html=html.replace('App designed by Sam pksun.', 'App designed by Sam pksun 2026.');
  if(!html.includes('App designed by Sam pksun 2026.')||!html.includes('攝影者版權所有'))throw Error('Missing notice');
