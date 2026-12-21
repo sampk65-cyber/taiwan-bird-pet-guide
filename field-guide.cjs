@@ -4,7 +4,7 @@ module.exports=function(html){
   if(!html.includes(anchor))throw Error('Missing field guide anchor '+anchor);
   html=html.replace(anchor,()=>value);
  }
- const photos=[3,...Array.from({length:48},(_,i)=>359+i),501];
+ const photos=[3,5,...Array.from({length:142},(_,i)=>359+i),501];
  for(const n of photos)fs.accessSync("images/ai81/"+String(n).padStart(3,"0")+"_"+(n%2?"watercolor":"oil")+".webp");
  const marker='function getV57QuestionSweepProgress(){';
  change(marker,'const fieldPhotos='+JSON.stringify(photos).replaceAll('<','\\u003c')+';\n'+fs.readFileSync('field-client.js','utf8')+'\n'+marker);
