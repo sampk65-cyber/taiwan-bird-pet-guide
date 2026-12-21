@@ -31,6 +31,8 @@ const Member=(()=>{
   new MutationObserver(sync).observe(sound,{childList:true,characterData:true,subtree:true});
   const css=document.createElement('style');
   css.textContent=`
+  body:has(#view-player-portal.active) #homeHero{display:none}
+  #birdfriendAuthStatusBadge{max-width:65%;overflow-wrap:anywhere}
   #homeActions{padding:clamp(10px,3.4vw,16px)}
   #homeActions .home-action-label{color:#596555}
   #homeActions #modeSelect{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,2.4vw,12px);grid-auto-rows:1fr;container-type:inline-size}
@@ -177,6 +179,9 @@ const Member=(()=>{
  function newPassword(){const p=$('mNew').value;if(p.length<8||p!==$('mRepeat').value)throw Error('兩次密碼須一致且至少 8 字');return p}
  const legacy='<details><summary>舊帳號或同名帳號</summary><label>原帳號來源<select id="mKind"><option value="auto">自動判別</option><option value="bird">原照片投稿</option><option value="game">原遊戲</option></select></label>'+field('mRename','同名時改用新登入名稱（選填）','text','off',false)+'</details>';
  function forget(){
+  if($('view-player-portal').classList.contains('active'))backPlayerPortalOneLayer();
+  resetBirdfriendUploadForm();
+  $('birdfriendAuthStatusBadge').textContent='未登入';
   session=null;playerPortalSession=null;currentPlayerId=null;currentAnswered={};totalScore=0;
   v59PkCache.clear();updateChallengeAccountBar();homeMember();poll();
   $('playerUploadPanel').style.display='none';$('playerProfileFields').style.display='none';
@@ -189,6 +194,7 @@ const Member=(()=>{
   const m=await api('me');if(m.uid!==fbAuth.currentUser?.uid)throw Error('帳號已切換，請重試');
   const fresh=session?.uid!==u.uid||force;
   const snap=await db.collection('players').doc(m.doc).get({source:'server'}),d=snap.data();
+  if(fbAuth.currentUser?.uid!==u.uid)throw Error('帳號已切換，請重試');
   if(!d||d.ownerUid!==u.uid||d.accountStatus!=='approved')throw Error('會員資料尚未就緒');
   session=m;currentPlayerId=m.id;playerPortalSession={uid:u.uid,id:m.doc};
   if(fresh){
@@ -198,21 +204,40 @@ const Member=(()=>{
   }
   homeMember(m.id);paint();if(fresh)poll();return d;
  }
+ function photoEntry(){
+  gallerySubmissionTarget=null;
+  return enter('photo');
+ }
+ $('playerPortalBtn').onclick=()=>run(photoEntry);
  async function enter(where){
   intent=where;
-  const d=await restore();
+  let d;
+  if(where==='photo'){
+   page('照片投稿','<p role="status">正在確認會員資料…</p>');
+   let timer;
+   try{
+    d=await Promise.race([restore(),new Promise((_,reject)=>{
+     timer=setTimeout(()=>reject(Error('讀取逾時，請確認網路後再試。')),15000);
+    })]);
+   }catch(e){
+    button(row(body),'重新載入',()=>enter('photo'));
+    throw e;
+   }finally{clearTimeout(timer)}
+  }else d=await restore();
   if(!d){if(where==='board')return boardStart();return login(false)}
   if(where==='board')return chat({});
   if(where==='center')return center();
   dialog.close();
   if(where==='game'){showChallengeMenu();return}
-  hideHomeWelcome();stopCaptureGame();window.__birdGuideGameLayerEntered=true;
+  hideHomeWelcome();stopCaptureGame();stopRqTimer();setChallengeInteractionLock(false);window.__birdGuideGameLayerEntered=true;
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
   $('view-player-portal').classList.add('active');
   showPlayerProfile(session.doc,d,fbAuth.currentUser);
+  $('birdfriendAuthStatusBadge').textContent='已登入 · '+session.id;
+  $('view-player-portal').scrollIntoView({block:'start'});
  }
  function login(reg){
-  page(reg?'建立鳥友帳號':'鳥友登入','<p>一次登入，遊戲、照片投稿與留言板都能使用。</p><form>'+field('mUser','會員帳號','text','username')+(reg?pair()+field('mMail','找回密碼用信箱（選填）','email','email',false)+'<p>註冊完成即可使用。點選信中連結後才會綁定信箱，也可使用留言板找回。</p>':field('mPass','密碼','password','current-password')+legacy+'<div id="mUpgrade"></div>')+'<label><input type="checkbox" id="mPeek">顯示密碼</label><label><input id="mRemember" type="checkbox">維持登入</label></form>');
+  page(reg?'建立鳥友帳號':intent==='photo'?'照片投稿 · 會員登入':'鳥友登入',(intent==='photo'?'<p>登入或完成註冊後，將直接開啟照片投稿。</p>':'')+'<p>一次登入，遊戲、照片投稿與留言板都能使用。</p><form>'+field('mUser','會員帳號','text','username')+(reg?pair()+field('mMail','找回密碼用信箱（選填）','email','email',false)+'<p>註冊完成即可使用。點選信中連結後才會綁定信箱，也可使用留言板找回。</p>':field('mPass','密碼','password','current-password')+legacy+'<div id="mUpgrade"></div>')+'<label><input type="checkbox" id="mPeek">顯示密碼</label><label><input id="mRemember" type="checkbox">維持登入</label></form>');
   $('mUser').value=reg?'':localStorage.getItem(lastName)||'';
   $('mRemember').checked=localStorage.getItem(keep)!=='no';
   $('mPeek').onchange=()=>body.querySelectorAll('#mNew,#mRepeat,#mPass').forEach(i=>i.type=$('mPeek').checked?'text':'password');
@@ -235,7 +260,7 @@ const Member=(()=>{
  }
  function center(){
   page('會員中心');body.append(label('h3',session.id),label('p',session.email?'找回信箱　'+session.email:'尚未綁定找回信箱'));
-  const n=row(body);button(n,'遊戲開始',()=>enter('game'),false);button(n,'照片投稿',()=>enter('photo'),false);
+  const n=row(body);button(n,'探索挑戰',()=>enter('game'),false);button(n,'照片投稿',photoEntry,false);
   button(n,'鳥友留言板',()=>chat({})).id='mCenterMail';button(n,'重拾密碼',recovery).id='mRecoveryMail';paint();
   button(n,'綁定信箱',()=>{page('綁定找回信箱','<form>'+field('mMail','電子信箱','email','email')+'</form>');form('寄出確認信',async()=>{await fbAuth.currentUser.verifyBeforeUpdateEmail($('mMail').value.trim());status('請至信箱點選確認連結。若已登入很久，請重新登入後再試。')})});
   button(n,'合併舊遊戲成績',()=>{page('合併舊遊戲成績','<p>限尚未升級的舊遊戲帳號。保留目前帳號與照片，合併答題紀錄，同一鳥種只留目前會員的投票。合併後舊遊戲帳號停止使用。</p><form>'+field('mPass','目前會員密碼','password')+field('mGame','原遊戲 ID')+field('mOld','原遊戲密碼','password')+'</form>');
