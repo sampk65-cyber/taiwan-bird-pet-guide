@@ -19,6 +19,15 @@ function applyFieldPhotos(){
  for(const b of birds){
   const n=Number(b.coreNo);
   if(!b.coreCatalog||!fieldPhotos.includes(n)||b.name!==(n===501?robinName:TAIWAN_CORE_500_NAMES[n-1]))continue;
+  if(n===5){
+   // Preserve the old public link, with a fresh cache key for the supplied photograph.
+   const asset='/images/ai81/005_watercolor.webp',url=asset+'?v=real-20261222';
+   if(b.photoUrl&&b.photoUrl!==asset&&b.photoUrl!==url)continue;
+   Object.assign(b,{photoUrl:url,originalPhotoUrl:url,challengePhotoUrl:url,
+    aiPhotoUrl:'',aiStyle:'',aiGenerated:false,imageType:'real_photo',photoStyle:'original',
+    photoTransform:{x:0,y:0,scale:1},photographer:'站方提供'});
+   continue;
+  }
   const style=n%2?'watercolor':'oil';
   const url='/images/ai81/'+String(n).padStart(3,'0')+'_'+style+'.webp';
   if(!b.aiPhotoUrl)b.aiPhotoUrl=url;
@@ -57,7 +66,7 @@ function fieldDescription(b){
   const action=document.createElement('button');action.type='button';action.className='field-missing';
   action.textContent='尚缺照片・歡迎投稿';action.onclick=()=>openGalleryBirdSubmission(b);el.append(action);
  }
- if(String(b.photoUrl||'').startsWith('/images/ai81/')){
+ if(b.imageType!=='real_photo'&&String(b.photoUrl||'').startsWith('/images/ai81/')){
   const note=document.createElement('div');note.className='field-source';
   note.textContent=b.coreNo===430?'AI 生成示意圖・「百靈」為通稱，確切物種待確認。':'AI 生成示意圖・羽色與細節可能和實鳥有差異。';
   el.append(note);
