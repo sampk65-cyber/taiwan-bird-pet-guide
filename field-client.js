@@ -30,11 +30,37 @@ Chloris sinica
 
 臺灣本島的金翅雀是稀有冬候鳥，金門、馬祖則有留鳥。挑戰題的遷徙屬性與常見程度以臺灣本島為準。在繁殖地，牠們在樹上築杯狀巢，每窩約 3 至 5 枚卵，卵殼乳白，帶褐色斑點。`
 };
+const mynaData={
+ id:'tw503_crested_myna',name:'八哥（臺灣亞種）',coreNo:503,coreCatalog:true,
+ level:1,requiredCorrect:3,speed:90,season:'春',definitionPending:false,challengeEnabled:true,
+ conditions:{
+  elevation:['0-500'],family:['八哥科'],habitat:['農田','開闊草原','疏林'],diet:['雜食','昆蟲','種子果實'],
+  predator:['猛禽'],population:['不普遍'],disturbance:['中'],residency:['留鳥'],activity:['日行性'],
+  nestType:['樹洞','電桿或鐵塔'],size:['中型(15-35cm)'],feature:['冠羽特殊','白色翼斑','象牙白嘴'],
+  eggColor:['淡藍色','藍綠色','白色'],eggCount:['3-5顆'],originStatus:['原生種','臺灣特有亞種']
+ },
+ story:`Crested Myna
+Acridotheres cristatellus formosanus
+雀形目・八哥科・八哥屬
+又稱冠八哥、土八哥、臺灣八哥
+臺灣特有亞種｜第二級珍貴稀有保育類野生動物
+
+看見一隻頭上有冠羽的黑鳥，先看看牠的嘴。成年的本土八哥有象牙白色的嘴，嘴基上方豎起一撮黑羽，眼睛的虹膜是橙黃色。外來的白尾八哥也有冠羽，嘴卻是黃橙色。家八哥則有褐色身體，眼周還有一圈醒目的黃色裸皮。
+
+八哥展翅時，黑色翅膀上會閃出白斑。幼鳥的冠羽還不明顯，羽色也比成鳥偏褐。
+
+臺灣本島的八哥是不普遍的留鳥，主要活動在平原農田、草地和疏林。田地剛翻過土時，牠們會走進田裡找蚯蚓、昆蟲，也會吃果實。
+
+每年 3 至 7 月是繁殖期，八哥會利用樹洞，也會在電桿或鐵塔上築巢。每窩通常有 3 至 5 枚卵，多呈淡藍或藍綠色，偶爾可見白色，表面沒有斑點。`
+};
+const fieldExtras=[robinData,finchData,mynaData];
+const mynaAliases=['八哥','冠八哥','土八哥','本土八哥','本土冠八哥','臺灣八哥','台灣八哥','臺灣本土八哥','台灣本土八哥','臺灣冠八哥','台灣冠八哥','八哥（台灣亞種）','八哥(台灣亞種)','八哥(臺灣亞種)','crested myna','acridotheres cristatellus','acridotheres cristatellus formosanus'];
 const finchAliases=['金翅','綠雀','蘆花黃雀','chloris sinica','carduelis sinica','oriental greenfinch'];
 function fieldAliasMatch(b,q,exact=false){
- return b.id===finchData.id && finchAliases.some(a=>exact?a===q:a.includes(q));
+ const aliases=b.id===mynaData.id?mynaAliases:b.id===finchData.id?finchAliases:[];
+ return aliases.some(a=>exact?a===q:a.includes(q));
 }
-for(const data of [robinData,finchData]){
+for(const data of fieldExtras){
  const no=data.coreNo,id=String(no),style=no%2?'watercolor':'oil',name=data.name;
  birds.push(data);
  V53_IMAGE_MANIFEST.push({no,id,name,style,status:'embedded',storagePath:'coreBirdArt/v5.3/'+id+'_'+style+'.webp',maxBytes:512000});
@@ -45,7 +71,7 @@ for(const item of V53_IMAGE_MANIFEST)if(fieldPhotos.includes(item.no))item.statu
 function applyFieldPhotos(){
  for(const b of birds){
   const n=Number(b.coreNo);
-  if(!b.coreCatalog||!fieldPhotos.includes(n)||b.name!==(n===502?finchData.name:n===501?robinName:TAIWAN_CORE_500_NAMES[n-1]))continue;
+  if(!b.coreCatalog||!fieldPhotos.includes(n)||b.name!==(TAIWAN_CORE_500_NAMES[n-1]??fieldExtras.find(entry=>entry.coreNo===n)?.name))continue;
   if(n===5){
    // Preserve the old public link, with a fresh cache key for the supplied photograph.
    const asset='/images/ai81/005_watercolor.webp',url=asset+'?v=real-20261222';
