@@ -111,6 +111,12 @@ async function build(){
  inject('setTimeout(renderRqQuestion, 700);','rqNext=setTimeout(renderRqQuestion, 700);');
  inject('function stopRqTimer() {','function stopRqTimer() {\n  clearTimeout(rqNext);');
  if(active){
+  // Editor submissions use the dedicated profile created by api/editor.js.
+  inject('rows.push({docId:doc.id, ...data})','rows.push({...data, docId:doc.id})');
+  inject('return player.accountType==="member"?"共用會員"', `if (player.ownerUid?.startsWith?.("ep_") && player.docId==="__editor_"+player.ownerUid) return "編審會員";
+  return player.accountType==="member"?"正式會員"`);
+  inject(`<span>共用會員 '+all.filter(p=>p.accountType==="member").length+'</span>`,
+    `<span>正式會員 '+all.filter(p=>accountTypeText(p)==="正式會員").length+'</span><span>編審會員 '+all.filter(p=>accountTypeText(p)==="編審會員").length+'</span>`);
   const begin=html.indexOf('async function assertOwnBirdfriendRecord('),end=html.indexOf('document.getElementById("playerPortalSubmit")?.addEventListener',begin);
   if(begin<0||end<begin)throw Error('Missing submission form');
   const scoped=html.slice(begin,end)
@@ -120,8 +126,8 @@ async function build(){
   inject('originalStoragePath,photoStyle:selectedPhotoStyle}});','originalStoragePath,photoStyle:selectedPhotoStyle}},false,fbAuth);');
   inject('async function backToHome() {','async function backToHome() {\n  Member.exitEditorPhoto();');
   inject('await renderBirdfriendMemberStats(rows.length);','if(playerPortalSession!==Member.photoContext().playerPortalSession)return; await renderBirdfriendMemberStats(rows.length);');
-  inject('/members.js?v=7.7','/members.js?v=8.1.3');
-  inject('</head>','<style id="homeGridCSS">'+homeGridCSS()+'</style><link rel="preload" href="/members.js?v=8.1.3" as="script"></head>');
+  inject('/members.js?v=7.7','/members.js?v=8.1.4');
+  inject('</head>','<style id="homeGridCSS">'+homeGridCSS()+'</style><link rel="preload" href="/members.js?v=8.1.4" as="script"></head>');
   inject('<div id="mh"><button id="mAccount">會員登入／註冊</button><button id="mBoard">鳥友留言板</button></div>','');
   inject('id="modeSelect">','id="modeSelect"><button type="button" id="mAccount">會員註冊／登入</button><button type="button" id="mBoard">鳥友留言板<small>（請先註冊）</small></button>');
   inject('>遊戲開始<small>', '>探索挑戰<small>');
@@ -191,7 +197,7 @@ function showGallery(home=false) {
  if(active){
   new vm.Script(fs.readFileSync('editor.js','utf8'));
   if(!html.includes('id="homeWelcomeStage"')||!html.includes('id="mAdminLogout"'))throw Error('Missing editorial anchors');
-  html=html.replaceAll('V7.7','V8.1.3').replace('</head>','<link rel="stylesheet" href="/editor.css?v=8.0"></head>')
+  html=html.replaceAll('V7.7','V8.1.4').replace('</head>','<link rel="stylesheet" href="/editor.css?v=8.0"></head>')
    .replace('</body>','<script src="/editor.js?v=8.1.2"></script></body>');
  }
  const mark = `<span id="birdVisits" title="累計瀏覽與登入"></span><div class="birdbook"><svg aria-hidden="true" viewBox="0 0 48 36" width="39" height="31"><path fill="currentColor" d="M1 2Q17 4 26 16Q28 8 45 3Q34 11 32 17Q36 15 39 18L47 19L39 21Q33 32 19 29L5 35L14 26L3 27L20 21Q17 13 1 2Z"/><path fill="#dfaa43" d="M7 5Q21 10 25 21Q17 17 7 5Z"/></svg><strong>飛鳥<i>Book</i></strong><span>（非鳥不可）</span></div>`;
@@ -240,6 +246,6 @@ function showGallery(home=false) {
  }
  for(const file of ['robots.txt','sitemap.xml','favicon.ico','manifest.json','manifest.webmanifest','assets','images','icons','public','sw.js','service-worker.js'])if(fs.existsSync(file))fs.cpSync(file,'dist/'+file,{recursive:true});
  for(const file of fs.readdirSync('.'))if(/^(google[\w-]+\.html|[\w.-]+\.(png|webp|jpe?g|svg|ico|mp3))$/i.test(file))fs.copyFileSync(file,'dist/'+file);
- fs.writeFileSync('dist/release.json',JSON.stringify({version:active?'8.1.3':'7.7',membership:active?'unified':'legacy',commit:process.env.VERCEL_GIT_COMMIT_SHA?.slice(0,8)}));
+ fs.writeFileSync('dist/release.json',JSON.stringify({version:active?'8.1.4':'7.7',membership:active?'unified':'legacy',commit:process.env.VERCEL_GIT_COMMIT_SHA?.slice(0,8)}));
 }
 build().catch(e=>{console.error('Build stopped:',e.code||'check configuration');process.exitCode=1});
