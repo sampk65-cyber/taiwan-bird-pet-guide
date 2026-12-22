@@ -10,15 +10,42 @@ const robinData={
  },
  story:'Oriental Magpie-Robin\nCopsychus saularis（Linnaeus, 1758）\n雀形目・鶲科・鵲鴝屬\n\n先看翅膀，再看尾巴。鵲鴝停在枝頭時，翅膀上有一道醒目的白斑，長尾常向上翹起。雄鳥的頭、背和胸呈有光澤的藍黑色，腹部雪白。雌鳥頭背偏灰褐，胸色也較淡。\n\n在校園、公園和村落，常能聽到牠從屋頂或樹梢唱出多變的樂句。覓食時牠會跳到地面，找昆蟲、蜘蛛和蚯蚓。\n\n金門、馬祖有自然分布，臺灣本島則有引入後建立的族群。下列普遍程度與繁殖紀錄以金門為例。當地多在 5 至 7 月於樹洞、牆孔或屋頂縫隙築巢，每窩約 3 至 6 枚卵，綠色的蛋殼上散布斑點。親鳥會合力驅趕靠近巢穴的動物。觀察時請保持距離。'
 };
-birds.push(robinData);
-V53_IMAGE_MANIFEST.push({no:501,id:'501',name:robinName,style:'watercolor',status:'embedded',storagePath:'coreBirdArt/v5.3/501_watercolor.webp',maxBytes:512000});
+const finchData={
+ id:'tw502_oriental_greenfinch',name:'金翅雀',coreNo:502,coreCatalog:true,
+ level:1,requiredCorrect:3,speed:90,season:'冬',definitionPending:false,challengeEnabled:true,
+ conditions:{
+  elevation:['0-500'],family:['雀科'],habitat:['農田','海岸防風林'],diet:['種子果實','昆蟲'],
+  predator:['猛禽'],population:['稀少'],disturbance:['中'],residency:['冬候鳥'],activity:['日行性'],
+  nestType:['樹枝杯狀巢'],size:['小型(<15cm)','中型(15-35cm)'],feature:['嘴型特殊','金黃色翼斑'],
+  eggColor:['白色','帶斑點'],eggCount:['3-5顆'],originStatus:['原生種']
+ },
+ story:`Oriental Greenfinch
+Chloris sinica
+雀形目・雀科・綠金翅雀屬
+別名：金翅、綠雀、蘆花黃雀
+
+金翅雀停在枝頭時，折起的黑翅上露出一抹金黃。等牠飛起來，這道黃斑就展成一把小扇子，尾羽兩側靠近尾根處也能看到黃色。牠身長約 13 至 16 公分，嘴短厚、呈肉粉色。雄鳥頭部帶橄欖綠，背部褐色，雌鳥的羽色較淡。
+
+冬天到臺灣本島的農田或海岸防風林，可以留意成群飛落的金翅雀。牠們用粗厚的嘴剝開草籽和葵花籽，也吃漿果，偶爾捕食昆蟲。
+
+臺灣本島的金翅雀是稀有冬候鳥，金門、馬祖則有留鳥。挑戰題的遷徙屬性與常見程度以臺灣本島為準。在繁殖地，牠們在樹上築杯狀巢，每窩約 3 至 5 枚卵，卵殼乳白，帶褐色斑點。`
+};
+const finchAliases=['金翅','綠雀','蘆花黃雀','chloris sinica','carduelis sinica','oriental greenfinch'];
+function fieldAliasMatch(b,q,exact=false){
+ return b.id===finchData.id && finchAliases.some(a=>exact?a===q:a.includes(q));
+}
+for(const data of [robinData,finchData]){
+ const no=data.coreNo,id=String(no),style=no%2?'watercolor':'oil',name=data.name;
+ birds.push(data);
+ V53_IMAGE_MANIFEST.push({no,id,name,style,status:'embedded',storagePath:'coreBirdArt/v5.3/'+id+'_'+style+'.webp',maxBytes:512000});
+ V55_7500_DATA[id]={name,conditions:data.conditions};
+ for(const c of CONDITIONS)for(const option of data.conditions[c.key])if(!c.options.includes(option))c.options.push(option);
+}
 for(const item of V53_IMAGE_MANIFEST)if(fieldPhotos.includes(item.no))item.status='embedded';
-V55_7500_DATA['501']={name:robinName,conditions:robinData.conditions};
-for(const c of CONDITIONS)for(const option of robinData.conditions[c.key])if(!c.options.includes(option))c.options.push(option);
 function applyFieldPhotos(){
  for(const b of birds){
   const n=Number(b.coreNo);
-  if(!b.coreCatalog||!fieldPhotos.includes(n)||b.name!==(n===501?robinName:TAIWAN_CORE_500_NAMES[n-1]))continue;
+  if(!b.coreCatalog||!fieldPhotos.includes(n)||b.name!==(n===502?finchData.name:n===501?robinName:TAIWAN_CORE_500_NAMES[n-1]))continue;
   if(n===5){
    // Preserve the old public link, with a fresh cache key for the supplied photograph.
    const asset='/images/ai81/005_watercolor.webp',url=asset+'?v=real-20261222';
@@ -80,7 +107,7 @@ function bindFieldSearch(){
   const q=input.value.trim().normalize('NFKC').toLowerCase();input.value=q;
   input.blur();renderGalleryQuickGrid();
   if(!q)return;
-  const results=fieldBirds().filter((b,i)=>fieldVisible(b)&&(b.name.trim().toLowerCase()===q||(/^\d+$/.test(q)&&Number(b.coreNo||i+1)===Number(q))));
+  const results=fieldBirds().filter((b,i)=>fieldVisible(b)&&(b.name.trim().toLowerCase()===q||fieldAliasMatch(b,q,true)||(/^\d+$/.test(q)&&Number(b.coreNo||i+1)===Number(q))));
   if(results.length===1){window.__galleryReturnScrollY=window.scrollY;showGalleryDetail(results[0].id)}
  }
  document.getElementById('fieldAll').onchange=()=>setV66GalleryCategory(v66GalleryCategory,false);
