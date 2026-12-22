@@ -7,6 +7,63 @@ function section(s,a,b){
  if(i<0||j<0)throw Error('Missing release section '+a);
  return s.slice(i,j);
 }
+// Render the final home grid in the first response, before network initialization.
+function homeGridCSS(){
+  const paths={
+   account:'M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2 M12.5 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M19 7v7 M15.5 10.5h7',
+   board:'M5 3h14a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H10l-6 4v-4a3 3 0 0 1-2-3V6a3 3 0 0 1 3-3Z M7 9h10 M7 13h6',
+   explain:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+   challenge:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M10 8l6 4-6 4Z',
+   photo:'M4 6h3l2-3h6l2 3h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+   on:'M3 9h4l5-5v16l-5-5H3Z M16 8q4 4 0 8 M19 5q7 7 0 14',
+   off:'M3 9h4l5-5v16l-5-5H3Z M16 9l6 6 M22 9l-6 6'
+  };
+  const icon=k=>'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="'+paths[k]+'"/></svg>')+'")';
+  return `
+  body:has(#view-player-portal.active) #homeHero{display:none}
+  #birdfriendAuthStatusBadge{max-width:65%;overflow-wrap:anywhere}
+  #homeActions{padding:clamp(10px,3.4vw,16px)}
+  #homeActions .home-action-label{color:#596555}
+  #homeActions #modeSelect{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,2.4vw,12px);grid-auto-rows:1fr;container-type:inline-size}
+  #modeSelect>button:not(.group-btn){
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    position:relative;box-sizing:border-box;min-width:0;width:100%;min-height:65px;
+    padding:8px 4px;text-align:center;margin:0;gap:2px;border-radius:15px;
+    font:800 clamp(14px,4.25vw,18px)/1.32 var(--font-sans);letter-spacing:0;text-shadow:none;
+    background:var(--tile)!important;color:var(--ink)!important;border:1px solid var(--edge)!important;
+    box-shadow:0 2px 4px #2538280a,inset 0 1px #ffffff66;cursor:pointer
+  }
+  #modeSelect>button:not(.group-btn)::before{
+    content:'';position:absolute;left:8px;top:50%;transform:translateY(-50%);width:20px;height:20px;
+    background:currentColor;mask:var(--pic) center/contain no-repeat;-webkit-mask:var(--pic) center/contain no-repeat
+  }
+  #modeSelect .home-action-icon,#modeSelect .home-action-copy small{display:none}
+  #modeSelect .home-action-copy{font:inherit;letter-spacing:inherit;text-align:center}
+  #modeSelect>button>small{font-size:13px;font-weight:600;max-width:calc(100% - 48px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #modeSelect #mAccount{--tile:linear-gradient(125deg,#c44c1c,#a43311);--ink:white;--edge:#aa3914;--pic:${icon('account')};box-shadow:0 4px 10px #ac41192e}
+  #mBoard{--tile:#fff2df;--ink:#834019;--edge:#eac9a0;--pic:${icon('board')}}
+  #modeSelect [data-mode=explain]{--tile:#edf4e4;--ink:#345a31;--edge:#cedfc1;--pic:${icon('explain')}}
+  #modeSelect .challenge{--tile:#d5eee2;--ink:#105644;--edge:#abd4c1;--pic:${icon('challenge')}}
+  #playerPortalBtn{--tile:#e6f2f8;--ink:#1c526b;--edge:#bfdce8;--pic:${icon('photo')}}
+  #mainSoundToggle{--tile:#f1eef8;--ink:#534574;--edge:#d8cee9;--pic:${icon('on')}}
+  #mainSoundToggle[aria-pressed=false]{--pic:${icon('off')};--tile:#eee;--ink:#51555b;--edge:#d6d7da}
+  #modeSelect>button:focus-visible{outline:3px solid #13574d;outline-offset:2px}
+  #modeSelect>button:active{transform:scale(.97)}
+  @container(max-width:395px){
+   #modeSelect>button:not(.group-btn)::before{left:5px;width:16px;height:16px}
+   #modeSelect #mAccount:not(:has(small))::before{left:3px;width:14px;height:14px}
+  }
+  @container(max-width:315px){
+   #modeSelect #mAccount:not(:has(small))::before{display:none}
+   #modeSelect>button:not(.group-btn){font-size:clamp(14px,5cqi,15px)}
+   #modeSelect>button:not(.group-btn)::before{left:3px;width:14px;height:14px}
+   #modeSelect>button>small{font-size:12px;max-width:calc(100% - 28px)}
+  }
+  @container(max-width:255px){
+   #modeSelect>button:not(.group-btn)::before{display:none}
+   #modeSelect>button>small{max-width:100%}
+  }`;
+}
 async function build(){
  let html=full.replace('birdGuideRememberAdminSession','birdGuideAdminKeep77');
  if(active){
@@ -63,7 +120,18 @@ async function build(){
   inject('originalStoragePath,photoStyle:selectedPhotoStyle}});','originalStoragePath,photoStyle:selectedPhotoStyle}},false,fbAuth);');
   inject('async function backToHome() {','async function backToHome() {\n  Member.exitEditorPhoto();');
   inject('await renderBirdfriendMemberStats(rows.length);','if(playerPortalSession!==Member.photoContext().playerPortalSession)return; await renderBirdfriendMemberStats(rows.length);');
-  inject('/members.js?v=7.7','/members.js?v=8.1.2');
+  inject('/members.js?v=7.7','/members.js?v=8.1.3');
+  inject('</head>','<style id="homeGridCSS">'+homeGridCSS()+'</style><link rel="preload" href="/members.js?v=8.1.3" as="script"></head>');
+  inject('<div id="mh"><button id="mAccount">會員登入／註冊</button><button id="mBoard">鳥友留言板</button></div>','');
+  inject('id="modeSelect">','id="modeSelect"><button type="button" id="mAccount">會員註冊／登入</button><button type="button" id="mBoard">鳥友留言板<small>（請先註冊）</small></button>');
+  inject('>遊戲開始<small>', '>探索挑戰<small>');
+  inject('id="mainSoundToggle"><span aria-hidden="true">♪</span>&nbsp; 聲音開</button>',`id="mainSoundToggle" aria-pressed="true">聲音開</button>
+  <script>try{if(localStorage.getItem('birdGuideMasterSoundEnabled')==='0'){
+    const sound=document.getElementById('mainSoundToggle');sound.textContent='聲音關';sound.setAttribute('aria-pressed','false')
+  }}catch{}</script>`);
+  inject('btn.textContent = masterSoundEnabled ?', "btn.setAttribute('aria-pressed',String(masterSoundEnabled));btn.textContent = masterSoundEnabled ?");
+  inject('class="home-welcome-stage photo-active" id="homeWelcomeStage" aria-hidden="true"', 'class="home-welcome-stage photo-active show" id="homeWelcomeStage" aria-hidden="false"');
+  inject('<div id="bird-list-panel">','<div id="bird-list-panel" style="display:none">');
   inject("document.getElementById('playerPortalBtn').onclick=()=>{gallerySubmissionTarget=null;Member.open('photo')};",'');
   inject('每張投稿須經管理員確認才會公開','每張投稿須經編審或管理員確認才會公開');
   inject('<h2 class="portal-title">照片投稿</h2>',`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><h2 class="portal-title">照片投稿</h2><button type="button" class="v65-gallery-mode-btn" id="photoMember">會員中心</button><button type="button" class="v65-gallery-mode-btn" id="photoHome">回首頁</button></div>`);
@@ -123,7 +191,7 @@ function showGallery(home=false) {
  if(active){
   new vm.Script(fs.readFileSync('editor.js','utf8'));
   if(!html.includes('id="homeWelcomeStage"')||!html.includes('id="mAdminLogout"'))throw Error('Missing editorial anchors');
-  html=html.replaceAll('V7.7','V8.1.2').replace('</head>','<link rel="stylesheet" href="/editor.css?v=8.0"></head>')
+  html=html.replaceAll('V7.7','V8.1.3').replace('</head>','<link rel="stylesheet" href="/editor.css?v=8.0"></head>')
    .replace('</body>','<script src="/editor.js?v=8.1.2"></script></body>');
  }
  const mark = `<span id="birdVisits" title="累計瀏覽與登入"></span><div class="birdbook"><svg aria-hidden="true" viewBox="0 0 48 36" width="39" height="31"><path fill="currentColor" d="M1 2Q17 4 26 16Q28 8 45 3Q34 11 32 17Q36 15 39 18L47 19L39 21Q33 32 19 29L5 35L14 26L3 27L20 21Q17 13 1 2Z"/><path fill="#dfaa43" d="M7 5Q21 10 25 21Q17 17 7 5Z"/></svg><strong>飛鳥<i>Book</i></strong><span>（非鳥不可）</span></div>`;
@@ -172,6 +240,6 @@ function showGallery(home=false) {
  }
  for(const file of ['robots.txt','sitemap.xml','favicon.ico','manifest.json','manifest.webmanifest','assets','images','icons','public','sw.js','service-worker.js'])if(fs.existsSync(file))fs.cpSync(file,'dist/'+file,{recursive:true});
  for(const file of fs.readdirSync('.'))if(/^(google[\w-]+\.html|[\w.-]+\.(png|webp|jpe?g|svg|ico|mp3))$/i.test(file))fs.copyFileSync(file,'dist/'+file);
- fs.writeFileSync('dist/release.json',JSON.stringify({version:active?'8.1.2':'7.7',membership:active?'unified':'legacy',commit:process.env.VERCEL_GIT_COMMIT_SHA?.slice(0,8)}));
+ fs.writeFileSync('dist/release.json',JSON.stringify({version:active?'8.1.3':'7.7',membership:active?'unified':'legacy',commit:process.env.VERCEL_GIT_COMMIT_SHA?.slice(0,8)}));
 }
 build().catch(e=>{console.error('Build stopped:',e.code||'check configuration');process.exitCode=1});
